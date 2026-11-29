@@ -1,137 +1,50 @@
-# 01 — SysML v2 Language Overview
+# 01 — SysML v2 language overview
 
-## What SysML v2 is
+Systems engineers use SysML to keep different descriptions of a system consistent. A change to the number of batteries in a flashlight can affect its structure, mass estimate and verification plan. Those descriptions can all refer to the same model element.
 
-SysML v2 is the OMG-adopted standard (final adoption July 2025, formal specification published September 2025) for **Model-Based Systems Engineering (MBSE)**. It supersedes SysML v1, which was a UML profile; v2 is a **standalone language** with its own metamodel, formal semantics, textual syntax, graphical syntax, and standard API.
+## What to read for each version
 
-SysML v2 is delivered as **three companion specifications**, all part of the same release:
+OMG lists SysML 2.0 as a formal specification, adopted in September 2025. Part 1 defines the language. Part 2 specifies a transformation from SysML v1 models. KerML 1.0 supplies the modeling kernel. Systems Modeling API and Services 1.0 defines services for accessing models. The API has its own version and its specification includes both platform-independent services and platform-specific bindings. [SysML 2.0](https://www.omg.org/spec/SysML/2.0/) · [KerML 1.0](https://www.omg.org/spec/KerML/1.0/) · [Systems Modeling API and Services 1.0](https://www.omg.org/spec/SystemsModelingAPI/1.0/)
 
-| Specification | Role |
-|---|---|
-| **KerML 1.0** (Kernel Modeling Language) | The semantic and syntactic foundation. SysML is built on top of KerML. |
-| **SysML 2.0** | The systems-engineering language proper — `part`, `port`, `requirement`, etc. |
-| **Systems Modeling API & Services 1.0** | A standard REST/HTTP API for creating, querying, and exchanging models between tools. |
+The tagged distribution used here, `2026-09.1`, contains preliminary SysML 2.1 Beta 2, KerML 1.1 Beta 2 and API 1.1 Beta 2 documents. The tag identifies a pilot release. Use its comparison PDFs to trace changes from the formal texts. [Release notes](https://github.com/Systems-Modeling/SysML-v2-Release/releases/tag/2026-09.1) · [Comparison documents](https://github.com/Systems-Modeling/SysML-v2-Release/tree/2026-09.1/doc/changes)
 
-Files on disk use the extensions **`.kerml`** for KerML source and **`.sysml`** for SysML source.
-
----
-
-## The layered architecture
-
-```
-┌─────────────────────────────────────────────────────────┐
-│ Domain libraries (Quantities & Units, Geometry, …)      │
-├─────────────────────────────────────────────────────────┤
-│ Systems Library  (SysML elements: Part, Port, …)        │  <-- .sysml
-├─────────────────────────────────────────────────────────┤
-│ Kernel Library   (KerML semantic primitives)            │  <-- .kerml
-├─────────────────────────────────────────────────────────┤
-│ KerML metamodel  (formal abstract syntax)               │
-└─────────────────────────────────────────────────────────┘
-```
-
-A SysML model is, formally, a KerML model that uses elements imported from the Systems Library. This is why the SysML standard library begins with:
+## Read a model from the outside in
 
 ```sysml
-standard library package SysML {
-    private import ScalarValues::*;
-    public  import Systems::*;
-    package Systems {
-        public import KerML::Kernel::*;
-        // SysML element definitions follow
-    }
-}
-```
+package FlashlightDesign {
+    private import ScalarValues::Boolean;
 
-An AI agent **must** treat `sysml.library` as part of the language — built-in element names like `Part`, `PartUsage`, `RequirementDefinition`, etc. are resolved via library imports, not as language keywords.
+    part def Cell;
 
----
-
-## Why v2 differs sharply from v1
-
-| Aspect | SysML v1 | SysML v2 |
-|---|---|---|
-| Foundation | UML 2 profile | KerML metamodel |
-| Source of truth | XMI / proprietary tool DB | Plain text `.sysml` files |
-| Block paradigm | One concept (`Block`) used for both definition and instance | Strict **Definition vs. Usage** split |
-| Textual syntax | None (informal); diagrams are primary | Standard textual syntax; diagrams are **a view** |
-| Requirements | Stereotyped UML class with text | First-class `requirement def` with formal `require`/`assume` constraints |
-| Variability | Stereotypes | Native `variation`/`variant` keywords |
-| API | None | Standard Systems Modeling API & Services |
-| Diff/merge | XMI text-merge (painful) | Line-based git-friendly diffs |
-
-> ⚠️ **Do not port v1 mental models verbatim.** A v1 *Block* maps to **either** a `part def` **or** a `part` (usage) depending on intent. Treating them as the same thing is the most common v1→v2 modeling error.
-
----
-
-## The Definition / Usage paradigm in one paragraph
-
-Every SysML v2 element comes in two forms: a **Definition** (the type / blueprint) and a **Usage** (an instance / occurrence in a context). You write `part def Vehicle` to define what a Vehicle *is*, and `part myCar : Vehicle` to instantiate one in some enclosing context. This pattern is uniform across the language: there is `part def`/`part`, `port def`/`port`, `action def`/`action`, `state def`/`state`, `requirement def`/`requirement`, `attribute def`/`attribute`, `connection def`/`connection`, `interface def`/`interface`, `view def`/`view`, `viewpoint def`/`viewpoint`, `metadata def`/`metadata`, `verification case def`/`verification case`, `analysis case def`/`analysis case`, `use case def`/`use case`, `calc def`/`calc`, `constraint def`/`constraint`, `item def`/`item`, `enum def`/`enum`. See `04-definition-vs-usage.md`.
-
----
-
-## Twelve top-level element kinds in SysML v2
-
-These are the categories an editor's outline view, an AI agent's mental model, and a code-completion menu should be organized around:
-
-1. **Packages** — namespaces; the top-level container in any file.
-2. **Parts** — components / things in the world. *Replaces v1 Block.*
-3. **Items** — things that flow, are exchanged, or are consumed (mass, energy, data, signals).
-4. **Ports** — interaction points on parts.
-5. **Connections** — relationships between parts (extends connectors).
-6. **Interfaces** — typed contracts between conjugate ports.
-7. **Actions** — behaviors / steps / functions.
-8. **States** — modes of a part, with entry/do/exit and transitions.
-9. **Calculations** — pure expressions returning values (`calc def`).
-10. **Constraints** — Boolean expressions (`constraint def`); the basis of formal requirements.
-11. **Requirements** — bundles of constraints + a subject + assumptions.
-12. **Analysis / Verification / Use cases** — specialized actions for evaluating and verifying the system.
-
-Plus cross-cutting concerns: **Views & Viewpoints** (model presentation), **Metadata** (annotations, tags), **Variation/Variants** (product-line modeling), **Allocations** (cross-hierarchy mapping).
-
----
-
-## What a `.sysml` file looks like, end to end
-
-```sysml
-package FlashlightModel {
-
-    private import ISQ::*;     // SI units from standard library
-    private import SI::*;
-
-    // ---- Definitions ------------------------------------------------
-    item def Light;
-    item def Electricity;
-
-    port def PowerOutPort  { out current : Electricity; }
-    port def PowerInPort   :> ~PowerOutPort;            // conjugate
-
-    part def Bulb {
-        port supply : PowerInPort;
-        attribute lumens : LuminousIntensityValue;
-    }
-
-    part def Battery {
-        port supply : PowerOutPort;
-        attribute capacity : ElectricChargeValue;
-    }
-
-    part def Switch {
-        port in  : PowerInPort;
-        port out : PowerOutPort;
-        attribute closed : Boolean = false;
-    }
-
-    // ---- Usages: the actual flashlight assembly ---------------------
     part def Flashlight {
-        part battery : Battery;
-        part bulb    : Bulb;
-        part switch  : Switch;
-
-        connect battery.supply to switch.in;
-        connect switch.out     to bulb.supply;
+        part cells : Cell[2];
+        attribute illuminated : Boolean;
     }
+
+    part deskLight : Flashlight;
 }
 ```
 
-Every other section in this knowledge base elaborates on a piece of this picture.
+1. `FlashlightDesign` gives its members a namespace. The import makes the library type `Boolean` available under its short local spelling.
+2. `Cell` and `Flashlight` define kinds of things. `cells` describes a role in each flashlight. Its multiplicity requires two cells per flashlight.
+3. `deskLight` uses the flashlight definition in this package. A part usage can describe a design role long before anyone manufactures or identifies an individual product.
+4. `illuminated` describes a value. To express how it changes, add behavior. To express what performance is acceptable, add a requirement.
+
+**Try it.** Add a `BatteryHolder` definition with one feature `part cells : Cell[2];`. Move the composition into the holder and give the flashlight a `holder` part. The path from the flashlight to its cells now runs through `holder.cells`.
+
+## How the layers fit together
+
+| Layer | Example | Engineering question |
+|---|---|---|
+| KerML language and libraries | Feature typing, occurrences, scalar values | How can a role be typed or a value constrained? |
+| SysML language and Systems Library | Part, port, action, requirement | What belongs to the system, how does it behave, and what must it achieve? |
+| Domain libraries | Quantities and Units, Geometry, Analysis | How do we represent mass, shape or a trade study consistently? |
+| API and Services | Projects, commits and elements | How can another tool retrieve a particular model revision? |
+
+A tool can present the same model as text, diagrams, grids or a browser tree. The abstract syntax defines the elements and relationships these representations share. Text files commonly use `.sysml` or `.kerml`. A repository or modeling tool may store the same information in other representations.
+
+## From SysML v1
+
+A v1 block and a v1 property typed by that block play different roles. When manually translating a straightforward product structure, the block often corresponds to a v2 part definition and a part property to a part usage. In v2, behavior, requirements and views also have definition and usage forms. A v1 diagram can mix information that belongs in several v2 views. Use the transformation specification for detailed mappings and exceptions. [Part 2, SysML v1 to v2 Transformation](https://www.omg.org/spec/SysML/2.0/Transformation/PDF)
+
+Continue with [definitions and usages](04-definition-vs-usage.md), then [structure](05-structural-modeling.md) and [behavior](06-behavioral-modeling.md). For a syntax lookup, use the [textual notation](02-textual-notation-syntax.md) and [keywords](03-keywords-and-operators.md) chapters.

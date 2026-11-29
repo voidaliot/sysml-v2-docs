@@ -1,239 +1,91 @@
-# 06 — Behavioral Modeling
+# 06 — Behavioral modeling
 
-Covers `action`, `state`, `transition`, `flow`, `succession`, `calc`, `event`, and the relationships between them. These describe **what the system does**.
+A station can sample a value, record the result and switch between active and standby modes. Use actions to say which work happens and states to say which behavior applies while a mode is active.
 
----
-
-## 1. Actions
-
-An **Action** is a step of behavior — a function with parameters, possibly with internal sub-steps. An action consumes its inputs, performs work, and produces outputs.
-
-### 1.1 Action definitions
+## Actions, parameters and sequencing
 
 ```sysml
-action def Brake {
-    in  pedalForce : ForceValue;
-    out wheelTorque : TorqueValue;
-}
+package StationActions {
+    item def Reading;
+    action def Sample { out item measured : Reading; }
+    action def RecordSample { in item received : Reading; }
 
-action def ProcessImage {
-    in  raw : Image;
-    out result : ProcessedImage;
-    out confidence : Real;
+    action def RecordCycle {
+        action sample : Sample;
+        action record : RecordSample;
+        first sample then record;
+        flow from sample.measured to record.received;
+    }
+    part def Recorder { perform action cycle : RecordCycle; }
 }
 ```
 
-### 1.2 Action usages and execution
+The succession requires the sampling performance to precede recording. The flow carries a reading across their parameters. The ordering alone leaves the value unspecified. A `succession flow` can combine transfer with succession. A binding such as `bind a.x = b.x;` would instead constrain two features to have the same values. [Action succession examples](https://github.com/Systems-Modeling/SysML-v2-Release/tree/2026-09.1/sysml/src/training/14.%20Action%20Definitions)
 
-A part *performs* an action:
+More complex behaviors can use a decision and guards for alternatives, a merge to bring alternative paths together, a fork to start concurrent paths, or a join to synchronize them. An action can contain nested actions. Their order on the page alone does not impose an execution order. [Control examples](https://github.com/Systems-Modeling/SysML-v2-Release/tree/2026-09.1/sysml/src/training/17.%20Control)
+
+## States and triggers
 
 ```sysml
-part def Vehicle {
-    perform action brake : Brake {
-        in pedalForce = brakeSensor.force;
+package StationModes {
+    item def WakeRequest;
+    item def SleepRequest;
+
+    state def RecorderMode {
+        first start then standby;
+        state standby;
+        transition wake first standby accept WakeRequest then recording;
+        state recording {
+            entry action beginLog;
+            exit action closeLog;
+        }
+        transition sleep first recording accept SleepRequest then standby;
+    }
+    part def Recorder { exhibit state mode : RecorderMode; }
+}
+```
+
+Trace the first event. The initial succession leads to `standby`. Receiving a `WakeRequest` while in standby enables the transition to `recording` and its entry action. Receiving `SleepRequest` in recording invokes the exit action as the recorder returns to standby.
+
+A transition can name its source explicitly, or use shorthand after the source state. `if` introduces a guard, `do` an effect and `then` the target. A state can also have a `do` action that runs while the state is active. An accept action can wait for a payload, a time trigger such as `after 5 [SI::s]`, or a change trigger beginning with `when`. For independent aspects of state, such as health and operating mode, consult the `parallel` state examples. [State decomposition](https://github.com/Systems-Modeling/SysML-v2-Release/tree/2026-09.1/sysml/src/training/24.%20States) · [Transition triggers and effects](https://github.com/Systems-Modeling/SysML-v2-Release/tree/2026-09.1/sysml/src/training/25.%20Transitions)
+
+## Branches and control flow
+
+```sysml
+package ReadingReview {
+    private import ScalarValues::Boolean;
+    action def RouteReading {
+        in accepted : Boolean;
+        first start;
+        then decide;
+            if accepted then archive;
+            if not accepted then inspectReading;
+        action archive;
+        then finishReview;
+        action inspectReading;
+        then finishReview;
+        merge finishReview;
+        then done;
     }
 }
 ```
 
-### 1.3 Sub-actions (decomposition)
+Trace both values of the input. The guards are complementary, so exactly one alternative is enabled for either Boolean value. A merge allows either branch to continue to `done`. A join would express a synchronization requirement and could leave a branch waiting for a performance that never started.
 
-Actions can contain sub-actions, with sequencing via `first … then …`:
-
-```sysml
-action def Drive {
-    first start;
-    then  accelerate;
-    then  cruise;
-    then  brake;
-    then  done;
-
-    action start;
-    action accelerate;
-    action cruise;
-    action brake;
-    action done;
-}
-```
-
-### 1.4 Calculations
-
-A `calc` is an action that returns a value (a pure function):
+## Calculations
 
 ```sysml
-calc def SpeedFromDistanceTime {
-    in  d : LengthValue;
-    in  t : TimeValue;
-    return : SpeedValue = d / t;
-}
-```
-
-Calculations are first-class and can be used wherever an expression is needed.
-
----
-
-## 2. States
-
-A **State** is a mode in which the system can be. States can have entry, exit, and do actions, and they can contain nested states (substates).
-
-### 2.1 State definitions
-
-```sysml
-state def VehicleState {
-    entry action turnOnLights;
-    do    action monitorSensors;
-    exit  action turnOffLights;
-}
-```
-
-### 2.2 State usages and `exhibit`
-
-A part *exhibits* a state:
-
-```sysml
-part def Vehicle {
-    exhibit state vehicleStates {
-        state off;
-        state on;
-        state error;
-
-        transition powerOn  first off then on;
-        transition powerOff first on  then off;
-        transition fault    first on  then error;
+package SamplingMath {
+    private import ScalarValues::Real;
+    calc def Midpoint {
+        in low : Real;
+        in high : Real;
+        return midpoint : Real = (low + high) / 2;
     }
+    attribute referenceValue : Real = Midpoint(10.0, 14.0);
 }
 ```
 
-### 2.3 Hierarchical states
+The calculation declares input parameters and a result. For the given values the expected result is 12. A calculation can also supply an expression as the last member of its body. An action with `out` parameters is useful when the main concern is work, sequencing or interaction. [Calculation examples](https://github.com/Systems-Modeling/SysML-v2-Release/tree/2026-09.1/sysml/src/training/30.%20Calculations)
 
-States nest naturally:
-
-```sysml
-state def Operational {
-    state idle;
-    state running {
-        state accelerating;
-        state cruising;
-        state braking;
-    }
-}
-```
-
----
-
-## 3. Transitions
-
-A **Transition** moves the system from one state to another, optionally on receipt of an event.
-
-```sysml
-transition first idle then running;
-transition first idle accept signal: StartCmd then running;
-transition powerOff
-    first running
-    accept signal: StopCmd
-    then idle;
-```
-
-Transitions can have **guards** (conditions) and **effects** (actions performed on transition):
-
-```sysml
-transition
-    first running
-    accept e: TempSensorReading
-    if e.temperature > 100 [°C]      // guard
-    do action cooldownProtocol       // effect
-    then degraded;
-```
-
-> ⚠️ Inside a `transition`, the keywords `first` and `then` are required and identify source and target states.
-
----
-
-## 4. Events
-
-Events are received by transitions or wait nodes:
-
-```sysml
-action def WaitForCommand {
-    accept signal : CommandSignal;
-}
-```
-
-Events typically come from incoming items, time, or change in attribute values.
-
----
-
-## 5. Item flows
-
-A **flow** is the transfer of items between parts (or their ports) over time.
-
-```sysml
-part def Pump   { out item flow : Water; }
-part def Tank   { in  item flow : Water; }
-
-part def WaterSystem {
-    part pump : Pump;
-    part tank : Tank;
-
-    flow from pump.flow to tank.flow;
-}
-```
-
-Combined with sequencing, you can model timed transfers:
-
-```sysml
-succession flow command from controller.cmdOut to actuator.cmdIn;
-```
-
----
-
-## 6. Successions
-
-A **succession** orders two behaviors / states in time. It is the behavioral analog of a connection in structure.
-
-```sysml
-succession start then warmup;
-succession warmup then operate;
-succession operate then shutdown;
-```
-
-`first … then …` inside an `action` or `state` body is shorthand for explicit successions.
-
----
-
-## 7. Putting it together — flashlight controller
-
-```sysml
-package FlashlightBehavior {
-
-    import FlashlightExample::*;
-
-    state def FlashlightMode {
-        state off;
-        state on;
-
-        transition pressOn  first off accept p: PressEvent then on;
-        transition pressOff first on  accept p: PressEvent then off;
-    }
-
-    part def ControlledFlashlight :> Flashlight {
-        exhibit state mode : FlashlightMode;
-        perform action checkBattery;
-        succession checkBattery then mode;
-    }
-}
-```
-
----
-
-## 8. When to use which behavior construct
-
-| User intent | Use |
-|---|---|
-| "Compute X from Y." | `calc def` |
-| "The system performs step A, then B, then C." | `action def` with `first … then …` |
-| "The system is in mode X or Y." | `state def` with `state` members and `transition` |
-| "Material/data moves from A to B." | `flow` |
-| "Step A must happen before step B." | `succession` |
-| "The system reacts to event E by going to state Y." | `transition first X accept e: E then Y` |
-| "There is an action called Z that has these parameters." | `action def Z { in …; out …; }` |
-| "This function returns a value." | `calc def` (not `action def`) |
+**Try it.** Sketch an event trace containing `WakeRequest`, then `SleepRequest`, then another `SleepRequest`. Which state receives the third event? The model specifies a sleep transition only from recording, so that last request does not enable a modeled mode change.

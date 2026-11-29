@@ -1,185 +1,82 @@
-# 09 — Packages, Imports, and Views
+# 09 — Packages, imports and views
 
-How models are organized, navigated, and presented.
+A package gives elements names within a namespace. An import lets people use those names from elsewhere. A view lets a reviewer select and present elements from the model. Changing the contents of a view does not move its exposed elements.
 
----
-
-## 1. Packages
-
-A **package** is a namespace and a containment unit. Every model element lives, transitively, inside a package.
+## Sharing a vocabulary
 
 ```sysml
-package VehicleModel {
-    package Structure {
-        part def Vehicle;
+package LightingParts {
+    part def Lamp;
+    part def Stand;
+}
+
+package Catalog {
+    public alias DeskLamp for LightingParts::Lamp;
+    private import LightingParts::Stand;
+    part def LampKit {
+        part lamp : DeskLamp;
+        part support : Stand;
     }
-    package Behavior {
-        action def Drive;
-    }
-    package Requirements {
-        requirement def Safe;
-    }
+}
+
+package Stockroom {
+    private import Catalog::*;
+    part spare : DeskLamp;
 }
 ```
 
-A `.sysml` file may either:
+`Stockroom` can use `DeskLamp` because the alias is public in `Catalog`. The private import of `Stand` makes that name available to the kit designer. A stockroom model that also needs `Stand` can use `LightingParts::Stand` or import it itself. The three packages can live together or in separately loaded files.
 
-- Begin directly with `package SomeName { … }` (one top-level package), or
-- Begin with element declarations that go into an implicit package whose name matches the file.
-
-**Recommendation**: always declare an explicit top-level package. It makes imports unambiguous and the file's role obvious.
-
-### 1.1 Standard library packages
-
-Packages under `library/` use a `standard library package` modifier:
-
-```sysml
-standard library package SysML {
-    public import Systems::*;
-}
-```
-
-User code never declares `standard` packages.
-
----
-
-## 2. Imports
-
-### 2.1 Import forms
-
-```sysml
-import OtherPkg::*;                  // all members
-import OtherPkg::SomeDef;            // a single member
-import OtherPkg::*::**;              // recursive — all members of all sub-packages
-import OtherPkg::SomeDef as Alias;   // aliasing
-```
-
-### 2.2 Visibility
-
-```sysml
-public  import ISQ::*;     // members are re-exported by my package
-private import Helpers::*; // members are local; not visible to importers of me
-// import Helpers::*;         // Must show visibility of an export explicitly.  
-```
-
-### 2.3 Common standard imports
-
-| Import | When you need it |
+| Form | Reach |
 |---|---|
-| `import ScalarValues::*;` | Basic types `Real`, `Integer`, `Boolean`, `String`. |
-| `import ISQ::*;` | International System of Quantities — `MassValue`, `LengthValue`, `TimeValue`, `SpeedValue`, etc. |
-| `import SI::*;` | Unit symbols — `kg`, `m`, `s`, `km/h`. |
-| `import Geometry::*;` | Geometric primitives. |
-| `import Quantities::*;` | Lower-level quantity / unit infrastructure. |
+| `private import A::B;` | The named membership is available locally. |
+| `public import A::*;` | Visible memberships of A also become visible through the importer. |
+| `private import A::B::**;` | The named membership and recursively visible nested members are candidates for import. |
+| `private import A::*::**;` | Recursively import visible memberships starting with members of A. |
+| `alias Local for A::B;` | An additional name for the same element. |
 
-### 2.4 Best practices
+Write visibility on every import. The grammar accepts `private`, `public` and `protected`. Use protection where inherited visibility is intended and legal in the owning context. If two imports introduce the same spelling, qualify the reference or declare distinct aliases. [Tagged import tests](https://github.com/Systems-Modeling/SysML-v2-Release/tree/2026-09.1/sysml/src/examples/Import%20Tests)
 
-- **Import what you need.** Avoid `OtherPkg::*::**` recursive imports unless the file truly needs everything.
-- **Prefer `private import`** unless you explicitly want to re-export.
-- **Group imports at the top** of the package body for readability.
-- **Use aliases** to avoid name collisions and to clarify intent.
-
----
-
-## 3. Views and viewpoints
-
-A **view** is a way of looking at part of the model — a filtered, formatted projection. A **viewpoint** describes the *purpose* of one or more views (whose interest does it serve, what concerns does it address).
-
-### 3.1 Viewpoint definitions
+## Model what a reviewer needs to see
 
 ```sysml
-viewpoint def MassBudgetViewpoint {
-    doc /* Concern: total system mass and per-subsystem allocation. */
-    stakeholder programManager;
-    concern    massBudget;
+package LightingReview {
+    private import Views::asTreeDiagram;
 
-    require renderViewAsTable;
+    part def Maintainer;
+    metadata def Replaceable;
+    part workLight {
+        part housing;
+        part lamp { @Replaceable; }
+    }
+
+    concern serviceability {
+        subject;
+        stakeholder technician : Maintainer;
+        doc /* A maintainer needs to find the field-replaceable parts. */
+    }
+    viewpoint servicePerspective {
+        frame serviceability;
+        require constraint { doc /* Identify the replaceable parts. */ }
+    }
+
+    view def ReplaceablePartsView {
+        satisfy servicePerspective;
+        filter @Replaceable;
+    }
+    view serviceList : ReplaceablePartsView {
+        expose workLight::**;
+        render asTreeDiagram;
+    }
 }
 ```
 
-### 3.2 View definitions
+Follow the trace from the technician's concern to the output.
 
-```sysml
-view def MassBudgetView {
-    frame MassBudgetViewpoint;     // links to the viewpoint
-    expose veh.engine.mass,
-           veh.transmission.mass,
-           veh.body.mass;
-    render asTable;
-}
-```
+1. The viewpoint frames the concern and states what an acceptable presentation should accomplish.
+2. The view definition claims to satisfy the viewpoint and filters for elements carrying the metadata. The annotation in the body of `lamp` applies to that part usage.
+3. The view usage exposes the work light and its nested members. Of the two declared child parts, only `lamp` carries the tag. The rendering selects a tree presentation. The layout and availability of a renderer depend on the tool.
 
-### 3.3 View usage
+A package can also apply a `filter` to imported memberships. Use an import when you need name resolution and an exposure when you are selecting content for a view. [Viewpoint and view models](https://github.com/Systems-Modeling/SysML-v2-Release/tree/2026-09.1/sysml/src/training/42.%20Views) · [Tagged filtering examples](https://github.com/Systems-Modeling/SysML-v2-Release/tree/2026-09.1/sysml/src/training/40.%20Filtering)
 
-```sysml
-view massBudget : MassBudgetView {
-    expose myCar.*.mass;
-}
-```
-
-### 3.4 Renderings
-
-A **rendering** is a presentation specification — table, tree, graph, custom format.
-
-```sysml
-rendering def TableRendering;
-rendering def TreeRendering;
-rendering def InterconnectionDiagram;
-```
-
-Tools render views by interpreting the rendering definition.
-
----
-
-## 4. Filtering and navigation
-
-`expose` (in views) and `filter` (in packages) are how partial models are extracted:
-
-```sysml
-package VisibleSubset {
-    filter Vehicle and not Engine;
-    public import VehicleModel::*;
-}
-```
-
-`expose` brings specific elements *into* a view; `filter` restricts what is *visible* at all in a package.
-
----
-
-## 5. Recommended file organization
-
-For a system of any non-trivial size:
-
-```
-my-project/
-├── .meta.json                 # interchange project metadata (Sysand format)
-├── .project.json              # project descriptor
-├── packages/
-│   ├── Structure.sysml        # parts, ports, items, connections
-│   ├── Behavior.sysml         # actions, states, transitions
-│   ├── Requirements.sysml     # requirement defs and usages
-│   ├── Verification.sysml     # verification cases
-│   ├── Analysis.sysml         # analysis cases
-│   ├── Views.sysml            # views and viewpoints
-│   └── Variants.sysml         # variation / variant definitions
-└── README.md
-```
-
-### 5.1 One top-level package per file
-
-Each `.sysml` file should declare exactly one top-level `package` (which may itself contain nested packages). Cross-file references work via `import`.
-
-### 5.2 Naming conventions
-
-| Element kind | Convention |
-|---|---|
-| Package | `PascalCase` (`Structure`, `VehicleRequirements`) |
-| Definition (`part def`, `port def`, etc.) | `PascalCase` (`Vehicle`, `PowerInPort`) |
-| Usage (`part`, `port`, etc.) | `camelCase` (`myCar`, `inboundPower`) |
-| Action / calc | Verb phrase, `camelCase` (`computeMass`, `applyBrakes`) |
-| Requirement | Noun phrase, `PascalCase` (`MaxMassLimit`) |
-| State | Noun, `camelCase` (`idle`, `running`) |
-| Constants / enum members | `PascalCase` |
-| Files | Match the name of the contained top-level package |
-
-These mirror the conventions used throughout the OMG specification examples and the Pilot Implementation.
+**Try it.** Mark the housing as replaceable and predict how the service list changes. Then change the rendering while keeping the exposure and filter. Which question can you answer from the model alone, and which requires the rendering tool? Continue to [graphical notation](11-graphical-notation.md).

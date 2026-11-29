@@ -1,219 +1,61 @@
-# 10 — Standard Libraries
+# 10 — Standard libraries
 
-SysML v2 ships with a layered library stack. The parser, language server, and AI agent must all understand what is in scope without explicit user import — and what requires an `import` statement.
+When you see `part def`, you are reading language syntax. When you see `MassValue` or `VerdictKind`, you are reading a reference to a model element in a library. Resolve it exactly as you would any other name. The formal specification catalog identifies the normative library archives. The tagged distribution provides browsable textual sources. [OMG library artifacts](https://www.omg.org/spec/SysML/2.0/) · [Tagged textual library](https://github.com/Systems-Modeling/SysML-v2-Release/tree/2026-09.1/sysml.library)
 
----
+## Where to look
 
-## 1. The library stack
+| Layer | Example packages | What to look up |
+|---|---|---|
+| Kernel Data Type Library | `ScalarValues`, `Collections` | `Integer`, `Natural`, `Real`, `Boolean`, `String`, collection types |
+| Kernel Function Library | `SequenceFunctions`, `ControlFunctions`, `NumericalFunctions` | Sequence size, quantified checks, numerical functions |
+| Kernel Semantic Library | `Base`, `Occurrences`, `Performances`, `Transfers` | General semantics of values, occurrences, performances and transfers |
+| Systems Library | `Parts`, `Ports`, `Actions`, `Requirements`, `VerificationCases`, `StandardViewDefinitions` | Base definitions and features for SysML constructs, verdicts and view definitions |
+| Domain libraries | `ISQ`, `SI`, `ShapeItems`, `TradeStudies`, `ModelingMetadata` and others | Reusable engineering vocabulary, measures, shapes, annotations and analyses |
 
-```
-sysml.library/
-├── Domain Libraries/
-│   ├── Cause and Effect Library/
-│   ├── Quantities and Units Domain Library/
-│   ├── Geometry Library/
-│   └── Metadata Domain Library/
-├── Systems Library/
-│   ├── SysML.sysml
-│   ├── Connections.sysml
-│   ├── Parts.sysml
-│   ├── Actions.sysml
-│   ├── States.sysml
-│   ├── Requirements.sysml
-│   └── Analysis.sysml
-└── Kernel Libraries/
-    ├── Kernel Data Type Library/
-    ├── Kernel Function Library/
-    └── Kernel Semantic Library/
-        ├── Base.kerml
-        ├── Links.kerml
-        ├── Occurrences.kerml
-        ├── Performances.kerml
-        ├── Transfers.kerml
-        ├── Objects.kerml
-        ├── Clocks.kerml
-        └── …
-```
+For example, `Parts::Part` is the library base for part definitions. `SysML::PartDefinition` denotes the reflective metaclass, useful when filtering a view or writing a query about the model itself. A user-defined `part def Lamp` participates in the language's implicit specialization semantics. To write a library member's name in source, use a qualified name or bring it into scope with an explicit import.
 
-`sysml.library/` is bundled with every conformant tool. It is the canonical source for `Real`, `Integer`, `MassValue`, `Vehicle`-base specializations, etc.
-
----
-
-## 2. Kernel Library (KerML level)
-
-The kernel libraries provide the universal modeling primitives. Most are imported automatically by the SysML library and re-exported, so user code rarely imports from them directly.
-
-### 2.1 Kernel Data Type Library
-
-Primitive value types:
-- `Boolean`
-- `Integer`
-- `Natural` (non-negative integer)
-- `Real`
-- `Rational`
-- `String`
-- `NumericalFunctions` (`abs`, `floor`, `ceil`, `min`, `max`, …)
-
-### 2.2 Kernel Semantic Library
-
-Semantic primitives:
-- `Anything`, `Nothing` (top and bottom types)
-- `Base::Things`, `Base::Datums`
-- `Occurrences::Occurrence`, `Occurrences::LifeClass`
-- `Links::Link`, `Links::SelfLink`
-- `Performances::Performance`
-- `Objects::Object`
-- `Transfers::Transfer`, `Transfers::ItemFlow`
-
-### 2.3 Kernel Function Library
-
-Mathematical and collection functions used inside expressions:
-- `Sequences::SequenceFunctions` (`size`, `head`, `tail`, `select`, `forall`, `exists`)
-- `MeasurementRefs` (unit and dimension primitives)
-- `BaseFunctions` (`==`, `!=`, identity helpers)
-
----
-
-## 3. Systems Library (SysML level)
-
-This is what `import SysML::*;` (implicit in any `.sysml` file) actually brings into scope. Defines the metadata definitions for every SysML element kind:
-
-- `Part`, `PartUsage`, `PartDefinition`
-- `Port`, `PortUsage`, `PortDefinition`
-- `Item`, `ItemUsage`, `ItemDefinition`
-- `Action`, `ActionUsage`, `ActionDefinition`
-- `State`, `StateUsage`, `StateDefinition`
-- `Requirement`, `RequirementDefinition`, `RequirementUsage`
-- `VerificationCaseDefinition`, `AnalysisCaseDefinition`, `UseCaseDefinition`
-- `View`, `Viewpoint`, `Rendering`
-- `Connection`, `Interface`, `Allocation`
-- `Concern`, `Stakeholder`, `Actor`
-- … and 70+ other element types.
-
-User code does **not** typically reference these by name. They are the metadata behind the keywords.
-
----
-
-## 4. Domain libraries
-
-These are *not* implicitly imported. User code must `import` them explicitly.
-
-### 4.1 Quantities and Units
-
-The most-used domain library. Provides ISO 80000-aligned quantities and SI units.
+## Quantities, values and units
 
 ```sysml
-private import ISQ::*;       // International System of Quantities — VALUE types
-private import SI::*;        // SI units — UNIT symbols
-```
+package TravelMeasurements {
+    private import ISQ::LengthValue;
+    private import ISQ::DurationValue;
+    private import ISQ::SpeedValue;
+    private import SI::m;
+    private import SI::s;
 
-Common quantity value types from `ISQ`:
-
-| Type | What it represents |
-|---|---|
-| `LengthValue` | length / distance |
-| `MassValue` | mass |
-| `TimeValue` | duration |
-| `SpeedValue` | speed |
-| `AccelerationValue` | acceleration |
-| `ForceValue` | force |
-| `EnergyValue` | energy |
-| `PowerValue` | power |
-| `TemperatureValue` | temperature |
-| `PressureValue` | pressure |
-| `ElectricCurrentValue` | electric current |
-| `VoltageValue` | voltage |
-| `ResistanceValue` | resistance |
-| `LuminousIntensityValue` | luminous intensity |
-| `ElectricChargeValue` | electric charge |
-| `FrequencyValue` | frequency |
-| … | (full ISO 80000 set) |
-
-Common units from `SI`:
-
-`m`, `kg`, `s`, `A`, `K`, `mol`, `cd`, plus derived units `N`, `Pa`, `J`, `W`, `V`, `Ω`, `Hz`, `km`, `mm`, `µm`, `g`, `mg`, `°C`, `min`, `h`, `km/h`, `m/s`, `m/s²`, …
-
-```sysml
-attribute v : SpeedValue = 100 [km/h];
-attribute m : MassValue  = 1500 [kg];
-attribute T : TemperatureValue = 20 [°C];
-```
-
-### 4.2 Geometry Library
-
-Provides points, vectors, frames, transforms:
-
-```sysml
-private import Geometry::*;
-
-attribute origin   : Point3D;
-attribute axis     : Vector3D;
-attribute frame    : CoordinateFrame;
-```
-
-### 4.3 Cause and Effect Library
-
-Supports modeling cascading failures, root-cause analysis:
-
-- `Cause`, `Effect`
-- `CauseEffectRelation`
-- `FailureMode`, `Trigger`, `Outcome`
-
-Used heavily in safety/reliability modeling (FMEA, FMECA, FTA).
-
-### 4.4 Metadata Library
-
-Common metadata definitions for tagging models:
-
-- `OperationalMetadata` (creation date, author, …)
-- `RequirementMetadata` (priority, status, source)
-- `ConcernMetadata`
-
-```sysml
-@Author { name = "J. Smith"; }
-@Priority { level = "high"; }
-requirement def MyReq { … }
-```
-
----
-
-## 5. Library resolution rules (for the language server)
-
-When resolving a name, the language server walks the visibility scope in this order:
-
-1. The current namespace (innermost first).
-2. Enclosing namespaces, outward.
-3. Explicitly imported names (in declaration order).
-4. Names from `public import` chains (transitively).
-5. The implicit `SysML::*` and `KerML::Kernel::*` standard library imports.
-6. **Fail** with an "unresolved name" diagnostic if not found.
-
-The language server must:
-
-- Index the entire `sysml.library/` directory at startup.
-- Treat library files as read-only.
-- Provide hover/go-to-definition into library files.
-- Allow the user to override the library path via a setting.
-
----
-
-## 6. Package management — `.kpar` and Sysand
-
-KerML clause 10 defines a **model interchange project** format: `.kpar` (a zipped bundle of `.sysml`/`.kerml` files plus a manifest). The reference package manager is **Sysand**, an open-source tool that:
-
-- Creates an interchange project (`sysand new`).
-- Resolves and downloads dependencies (`sysand add`, `sysand sync`).
-- Builds a `.kpar` archive (`sysand build`).
-
-A project's manifest (`.project.json`) lists the project name, version, and dependency IRIs:
-
-```json
-{
-  "name": "my_project",
-  "version": "0.0.1",
-  "usages": [
-    { "iri": "urn:kpar:function-library", "version": "1.0.0" }
-  ]
+    part def TrackRun {
+        attribute distance : LengthValue;
+        attribute duration : DurationValue;
+        attribute speed : SpeedValue = distance / duration;
+    }
+    part trial : TrackRun {
+        attribute redefines distance = 120 [m];
+        attribute redefines duration = 15 [s];
+    }
 }
 ```
 
+At the stated distance and duration, the expected speed is 8 m/s. `LengthValue` supplies a quantity type and `m` is the metre unit. In general expressions, ensure the denominator is nonzero. When quoting a unit's short name containing a special character, use the spelling in the library. A compound expression such as `m / s` uses two separately resolved unit names. [ISQ package and its public imports](https://github.com/Systems-Modeling/SysML-v2-Release/blob/2026-09.1/sysml.library/Domain%20Libraries/Quantities%20and%20Units/ISQ.sysml) · [SI units](https://github.com/Systems-Modeling/SysML-v2-Release/blob/2026-09.1/sysml.library/Domain%20Libraries/Quantities%20and%20Units/SI.sysml)
+
+## Six domain libraries
+
+| Library | Example to open | Reuse it when you need |
+|---|---|---|
+| Quantities and Units | `ISQBase::LengthValue`, `SI::m` | A quantity whose dimension or measurement reference matters |
+| Geometry | `ShapeItems::Sphere`, `SpatialItems::SpatialItem` | Shapes and spatial relationships |
+| Analysis | `TradeStudies::TradeStudy` | Alternatives, an objective and a choice based on evaluation |
+| Cause and Effect | `CausationConnections::Causation` | A modeled causal relationship |
+| Metadata | `ModelingMetadata::Rationale`, `ModelingMetadata::Issue` | Annotation of engineering decisions and open issues |
+| Requirement Derivation | `DerivationConnections::Derivation` | Traceability from an original requirement to derived requirements |
+
+To find a particular definition, look for the package declaration in the source file, then its declared name, short name, aliases and public imports. Directory names such as “Domain Libraries” organize the distribution. They are not qualified names to enter into a model. [Browse all domain packages](https://github.com/Systems-Modeling/SysML-v2-Release/tree/2026-09.1/sysml.library/Domain%20Libraries)
+
+## Checking a model against the right library
+
+1. Load the SysML and KerML libraries that belong to the target release into the same project environment as the model. Record the tool and library versions for reproducibility.
+2. If `MassValue` is unresolved, try `ISQ::MassValue`. If the qualified reference resolves, check the import and visibility. If even `ISQ` is unknown, check the loaded libraries.
+3. If a previously working query returns different results, inspect the corresponding library definitions as well as the specification revision. For example, Beta 2 corrects inherited-name collisions and the inheritance of `TradeStudy`. Look up SYSML21-318 and SYSML21-322 before adding a workaround to a model. [Beta 2 library resolutions](https://github.com/Systems-Modeling/SysML-v2-Release/releases/tag/2026-07)
+4. For interchange, OMG also publishes KerML Project Archives (`.kpar`). The tagged pilot release distinguishes textual sources, KPAR, and Eclipse XMI variants with or without implied relationships. Check which representation your consuming tool supports. [Tagged distribution notes](https://github.com/Systems-Modeling/SysML-v2-Release/releases/tag/2026-09.1)
+
+**Try it.** Replace the direct import of `SI::m` with a qualified use of `SI::m` in the trial. The value and physical dimension should stay the same. Then check what changes when the quantity is recorded in seconds instead of metres.

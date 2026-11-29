@@ -1,346 +1,144 @@
-/*
- * vehicle-skeleton.sysml
- *
- * A larger, illustrative SysML v2 model that exercises every major construct.
- * Use as a reference template for AI agents and a multi-feature test fixture
- * for the language server.
- *
- * Constructs covered:
- *   - package, imports
- *   - abstract part def + specialization
- *   - variation / variant
- *   - port def with conjugation
- *   - item def
- *   - attribute with quantity types and units
- *   - part hierarchy with composition and reference
- *   - connection def + interface def
- *   - action def with parameters
- *   - calc def
- *   - state def with hierarchical states and transitions
- *   - requirement def with subject, assume, require, sub-requirements
- *   - satisfy and verify
- *   - analysis case
- *   - verification case
- *   - use case
- *   - allocation
- *   - view / viewpoint / rendering
- *   - metadata
- *   - concern / stakeholder
- */
-
 package VehicleSkeleton {
+    private import ISQ::MassValue;
+    private import SI::kg;
 
-    private import ScalarValues::*;
-    private import ISQ::*;
-    private import SI::*;
+    // Account for the whole vehicle as three weighed assemblies.
+    part def Chassis { attribute mass : MassValue; }
+    part def Battery { attribute mass : MassValue; }
+    part def DriveUnit { attribute mass : MassValue; }
 
-    // ===== Items =====================================================
+    item def ElectricalEnergy;
+    port def EnergyPort { out item energy : ElectricalEnergy; }
 
-    item def Fuel;
-    item def Electricity;
-    item def Torque;
-    item def MotionCommand;
-    item def DiagnosticData;
-
-    // ===== Ports =====================================================
-
-    port def FuelPort       { in  flow : Fuel; }
-    port def PowerOutPort   { out current : Electricity; }
-    port def PowerInPort    :> ~PowerOutPort;
-    port def TorqueOutPort  { out torque : Torque; }
-    port def TorqueInPort   :> ~TorqueOutPort;
-    port def OBDPort        { in  request : DiagnosticData; out reply : DiagnosticData; }
-    port def CommandOutPort { out cmd : MotionCommand; }
-    port def CommandInPort  :> ~CommandOutPort;
-
-    // ===== Atomic parts ==============================================
-
-    abstract part def Engine {
-        doc /* Abstract base for any propulsion engine. */
-        attribute peakPower : PowerValue;
-        attribute mass      : MassValue;
-        port torqueOut : TorqueOutPort;
+    part def TractionBattery :> Battery {
+        port powerOut : EnergyPort;
     }
 
-    variation part def EngineVariant :> Engine {
-        variant part def CombustionEngine :> Engine {
-            port fuelIn : FuelPort;
-            attribute displacement : LengthValue; // (volume — see ISQ)
-        }
-        variant part def ElectricMotor :> Engine {
-            port powerIn : PowerInPort;
-            attribute kvRating : Real;
-        }
+    part def ElectricMotor :> DriveUnit {
+        port powerIn : ~EnergyPort;
     }
 
-    part def Battery {
-        doc /* Traction battery providing electrical energy. */
-        port supply : PowerOutPort;
-        attribute capacity : ElectricChargeValue;
-        attribute mass     : MassValue;
+    interface def PowerLink {
+        end supplier : EnergyPort;
+        end consumer : ~EnergyPort;
     }
-
-    part def Wheel {
-        port driveIn : TorqueInPort;
-        attribute diameter : LengthValue = 0.65 [m];
-        attribute mass     : MassValue;
-    }
-
-    part def Transmission {
-        port input  : TorqueInPort;
-        port output : TorqueOutPort;
-        attribute ratio : Real;
-        attribute mass  : MassValue;
-    }
-
-    part def Body {
-        attribute mass    : MassValue;
-        attribute dragCoefficient : Real;
-    }
-
-    part def ECU {
-        doc /* Electronic Control Unit — top-level vehicle controller. */
-        port power     : PowerInPort;
-        port diag      : OBDPort;
-        port motorCmd  : CommandOutPort;
-
-        perform action stabilize {
-            in  state     : VehicleState;
-            out command   : MotionCommand;
-        }
-    }
-
-    // ===== Connection / interface ====================================
-
-    connection def WireConnection {
-        end source : PowerOutPort;
-        end target : PowerInPort;
-        attribute length : LengthValue;
-    }
-
-    interface def DrivetrainInterface {
-        end engine       : TorqueOutPort;
-        end transmission : TorqueInPort;
-    }
-
-    // ===== Vehicle (top-level part) ==================================
 
     abstract part def Vehicle {
-        doc /* Abstract vehicle. */
-
-        attribute mass        : MassValue;
-        attribute topSpeed    : SpeedValue;
-        attribute range       : LengthValue;
-        attribute basePrice   : Real;
-
-        part body         : Body;
-        part transmission : Transmission;
-        part wheels       : Wheel [4];
-        part ecu          : ECU;
-
-        ref part operator : Person;
-
-        derived attribute totalMass : MassValue =
-            body.mass + transmission.mass + sum(wheels.mass);
-    }
-
-    part def Car :> Vehicle {
-        attribute numDoors : Integer = 4;
-    }
-
-    part def ElectricCar :> Car {
+        part chassis : Chassis;
         part battery : Battery;
-        part motor   : EngineVariant::ElectricMotor;
-
-        connect battery.supply to motor.powerIn;
-        interface drivetrain : DrivetrainInterface
-            connect (motor.torqueOut, transmission.input);
-        connect transmission.output to wheels.driveIn;
+        part driveUnit : DriveUnit;
+        attribute totalMass : MassValue =
+            chassis.mass + battery.mass + driveUnit.mass;
     }
 
-    part def Person {
-        attribute name : String;
-        attribute licensed : Boolean;
+    part def ElectricCar :> Vehicle {
+        part :>> battery : TractionBattery;
+        part :>> driveUnit : ElectricMotor;
+        interface powerLink : PowerLink connect
+            supplier ::> battery.powerOut to consumer ::> driveUnit.powerIn;
     }
 
-    // ===== Behavior ==================================================
+    // The two battery alternatives are usages of existing definitions.
+    part def LongRangeBattery :> TractionBattery;
+    variation part def BatteryChoice :> TractionBattery {
+        variant part standardPack : TractionBattery;
+        variant part longRangePack : LongRangeBattery;
+    }
 
-    state def VehicleState {
-        state parked;
-        state driving {
-            state accelerating;
-            state cruising;
-            state decelerating;
-        }
-        state charging;
-        state error;
-
-        transition start  first parked     accept signal: StartCmd then driving;
-        transition stop   first driving    accept signal: StopCmd  then parked;
-        transition charge first parked     accept signal: PlugIn   then charging;
-        transition done   first charging   accept signal: Unplug   then parked;
-        transition fault  first driving                            then error;
+    part myEV : ElectricCar {
+        part :>> chassis   { attribute :>> mass = 1200 [kg]; }
+        part :>> battery   { attribute :>> mass =  350 [kg]; }
+        part :>> driveUnit { attribute :>> mass =  150 [kg]; }
     }
 
     item def StartCmd;
     item def StopCmd;
-    item def PlugIn;
-    item def Unplug;
+    state def VehicleState {
+        entry; then parked;
+        state parked;
+        accept StartCmd then driving;
+        state driving;
+        accept StopCmd then parked;
+    }
 
     action def Drive {
-        in  destination : String;
-        out arrived : Boolean;
-
-        action plan;
-        action navigate;
-        action arrive;
-
-        first plan then navigate then arrive;
+        first start;
+        then action depart;
+        then action travel;
+        then action arrive;
+        then done;
     }
 
-    calc def AverageSpeed {
-        in  distance : LengthValue;
-        in  duration : TimeValue;
-        return : SpeedValue = distance / duration;
+    part tripVehicle : ElectricCar {
+        perform action drive : Drive;
+        exhibit state operatingMode : VehicleState;
+    }
+    allocate tripVehicle.drive to tripVehicle.driveUnit;
+
+    part def Driver;
+    use case def DriveToWork {
+        subject car : Vehicle;
+        actor driver : Driver;
+        objective { doc /* Carry the driver to the workplace. */ }
     }
 
-    // ===== Concerns and requirements =================================
-
-    concern def SafetyConcern {
-        doc /* Stakeholders require the vehicle to be safe. */
-        stakeholder regulator;
-        stakeholder driver;
-    }
-
-    concern def CostConcern {
-        stakeholder programManager;
-        stakeholder finance;
+    calc def MassMargin {
+        in limit : MassValue;
+        in actual : MassValue;
+        return margin : MassValue = limit - actual;
     }
 
     requirement def MaxMassLimit {
-        doc /* The vehicle's total mass shall not exceed the regulatory limit. */
-        subject v : Vehicle;
-        attribute limit : MassValue = 2500 [kg];
-        assume  constraint { v.totalMass > 0 [kg] }
-        require constraint { v.totalMass <= limit }
+        subject car : Vehicle;
+        attribute limit : MassValue;
+        require constraint { car.totalMass <= limit }
     }
 
-    requirement def Safe :> SafetyConcern {
-        doc /* The vehicle shall meet the regulatory safety envelope. */
-        subject v : Vehicle;
-
-        requirement crashWorthiness {
-            attribute minRating : Integer = 4;
-            require constraint { /* crash rating attribute would live on Vehicle in reality */ true }
-        }
-
-        requirement brakingDistance {
-            attribute maxDistance : LengthValue = 38 [m];
-            require constraint { /* braking attribute would live on Vehicle in reality */ true }
-        }
+    requirement <'EV-01'> curbMass : MaxMassLimit {
+        attribute :>> limit = 1800 [kg];
     }
 
-    requirement def UnitCost :> CostConcern {
-        subject v : Vehicle;
-        attribute maxPrice : Real = 50000;
-        require constraint { v.basePrice <= maxPrice }
+    satisfy curbMass by myEV;
+
+    analysis def MassBudget {
+        subject car : Vehicle;
+        in limit : MassValue;
+        objective { doc /* Estimate how much mass the design can still accommodate. */ }
+        return margin : MassValue = MassMargin(limit, car.totalMass);
     }
 
-    // ===== A concrete usage ==========================================
-
-    part myEV : ElectricCar {
-        attribute :>> mass      = 1800 [kg];
-        attribute :>> topSpeed  = 200 [km/h];
-        attribute :>> range     = 450 [km];
-        attribute :>> basePrice = 45000;
-
-        satisfy MaxMassLimit;
-        satisfy UnitCost;
+    analysis evBudget : MassBudget {
+        subject car = myEV;
+        in limit = curbMass.limit;
     }
 
-    // ===== Allocation ================================================
-
-    allocation def FunctionToComponent {
-        end function  : ActionUsage;
-        end component : PartUsage;
+    verification def MassVerification {
+        doc /* Compare the independently weighed vehicle with the curb-mass limit. */
+        subject car : Vehicle;
+        in measuredMass : MassValue;
+        objective { verify curbMass; }
+        return verdict : VerificationCases::VerdictKind =
+            VerificationCases::PassIf(measuredMass <= curbMass.limit);
     }
 
-    allocate Drive to myEV.ecu;
-
-    // ===== Analysis case =============================================
-
-    analysis case def MassRollup {
-        doc /* Compute the total mass of an electric car. */
-        subject v : ElectricCar;
-        objective totalMass : MassValue;
-        return totalMass = v.totalMass + v.battery.mass + v.motor.mass;
+    verification checkMyEV : MassVerification {
+        subject car = myEV;
+        // Illustrative scale reading for the exercise.
+        in measuredMass = 1710 [kg];
     }
 
-    // ===== Verification case =========================================
+    metadata def BudgetedAssembly;
+    metadata BudgetedAssembly about myEV::chassis, myEV::battery, myEV::driveUnit;
 
-    verification case def MassVerification {
-        doc /* Weigh the vehicle and verify the mass requirement. */
-
-        subject v : Vehicle;
-        objective verifyMass {
-            verify MaxMassLimit;
-        }
-
-        action putOnScale;
-        action readScale;
-        action recordResult;
-
-        first putOnScale then readScale then recordResult;
+    concern massBreakdown {
+        subject;
+        stakeholder reviewer;
+        doc /* Which assemblies contribute to the curb mass? */
     }
-
-    verification case checkMyEV : MassVerification {
-        subject = myEV;
-    }
-
-    // ===== Use case ==================================================
-
-    use case def DriveToWork {
-        doc /* Driver commutes from home to office in the vehicle. */
-        subject v : Vehicle;
-        actor   driver : Person;
-        objective arriveAtOffice;
-
-        action enter;
-        action start;
-        action drive;
-        action park;
-        action exit;
-
-        first enter then start then drive then park then exit;
-    }
-
-    // ===== View / viewpoint ==========================================
-
-    viewpoint def MassBudgetViewpoint {
-        stakeholder programManager;
-        concern     CostConcern;
-    }
-
-    view def MassBudgetView {
-        frame MassBudgetViewpoint;
-        expose myEV.body.mass,
-               myEV.transmission.mass,
-               myEV.battery.mass,
-               myEV.motor.mass;
-        render asTable;
-    }
-
-    rendering def asTable;
-
-    // ===== Metadata ==================================================
-
-    metadata def Critical;
-    metadata def Owner { attribute team : String; }
-
-    @Critical
-    @Owner { team = "Powertrain"; }
-    part def TractionInverter {
-        port input  : PowerInPort;
-        port output : PowerOutPort;
+    viewpoint massBudgetViewpoint { frame massBreakdown; }
+    view massBudgetView : StandardViewDefinitions::GeneralView {
+        satisfy massBudgetViewpoint;
+        expose myEV::**;
+        render Views::asTreeDiagram;
     }
 }

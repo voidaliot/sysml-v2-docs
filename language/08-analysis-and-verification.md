@@ -1,177 +1,63 @@
-# 08 — Analysis, Verification, and Use Cases
+# 08 — Analysis, verification and use cases
 
-SysML v2 promotes **analysis case**, **verification case**, and **use case** to first-class language constructs. Each is a kind of action with specialized semantics — they describe how the system is *evaluated*, *tested*, or *used*.
+A case has a subject and can have actors, an objective, and behavior. Its objective is a requirement that expresses the aim of performing the case. Give the result its own declaration when the case computes one.
 
----
+| Engineering question | Definition and usage keywords | Typical result |
+|---|---|---|
+| How much reserve capacity does this cabinet have? | `analysis def`, `analysis` | Computed value |
+| Does the cabinet meet the capacity requirement? | `verification def`, `verification` | Verification verdict |
+| How does a worker store supplies? | `use case def`, `use case` | A goal achieved through interactions |
 
-## 1. Analysis cases
-
-An **analysis case** runs a calculation or simulation against the model to compute properties or trade-offs. It is an `action def` specialized for analytical purposes.
-
-```sysml
-analysis case def MassRollup {
-    doc /* Computes the total mass of a vehicle from its parts. */
-    subject veh : Vehicle;
-    objective totalMass : MassValue;
-
-    return totalMass = sum(veh.allParts.mass);
-}
-```
-
-Key elements:
-
-| Section | Role |
-|---|---|
-| `subject` | What is being analyzed |
-| `objective` | What the analysis aims to compute |
-| `return` | The computed result |
-
-Multiple objectives:
+## Work the same design three ways
 
 ```sysml
-analysis case def PerformanceAnalysis {
-    subject veh : Vehicle;
-    objective topSpeed       : SpeedValue;
-    objective acceleration0to60 : TimeValue;
-    objective fuelEconomy    : FuelEfficiencyValue;
-}
-```
+package StorageCases {
+    private import ScalarValues::Integer;
+    private import VerificationCases::VerdictKind;
+    private import VerificationCases::PassIf;
 
-Analysis cases compose: one can call another, building chained analyses.
+    part def Cabinet { attribute slots : Integer; }
+    part def Worker;
+    part stockroomCabinet : Cabinet { attribute redefines slots = 12; }
 
----
-
-## 2. Verification cases
-
-A **verification case** verifies that a part satisfies a requirement. It is the formal counterpart of a test case.
-
-```sysml
-verification case def CrashTest {
-    doc /* Frontal-impact verification for a passenger vehicle. */
-    subject veh : Vehicle;
-
-    objective verifyCrash {
-        verify VehicleSafety::crashWorthiness;
+    requirement capacityLimit {
+        subject cabinet : Cabinet;
+        require constraint { cabinet.slots >= 10 }
     }
 
-    action setup;
-    action runImpact;
-    action measureRating;
-
-    first setup
-    then  runImpact
-    then  measureRating;
-}
-```
-
-`verify` inside a verification case is the link to a `requirement` (typically a single `require constraint`). The case **passes** when the verified requirement evaluates to `true` after the case runs.
-
----
-
-## 3. Use cases
-
-A **use case** describes a goal a stakeholder accomplishes by interacting with the system. Use cases are `action`-shaped.
-
-```sysml
-use case def DriveToDestination {
-    doc /* Driver operates the vehicle from origin to destination. */
-
-    subject veh : Vehicle;
-    actor   driver : Person;
-
-    objective arriveAtDestination;
-
-    action enterVehicle;
-    action startEngine;
-    action drive;
-    action stopEngine;
-    action exitVehicle;
-
-    first enterVehicle
-    then  startEngine
-    then  drive
-    then  stopEngine
-    then  exitVehicle;
-}
-```
-
-Sub-use-cases via `include` (the v2 equivalent of UML's «include»):
-
-```sysml
-use case def Refuel {
-    subject veh : Vehicle;
-    actor   driver : Person;
-}
-
-use case def DriveLongTrip :> DriveToDestination {
-    include Refuel;
-}
-```
-
----
-
-## 4. Putting it together — verifying a requirement
-
-```sysml
-package VerificationExample {
-    import ISQ::*;
-    import SI::*;
-    import VehicleRequirements::*;
-
-    verification case def MassVerification {
-        doc /* Weighs the vehicle and verifies the mass requirement. */
-
-        subject v : Vehicle;
-        objective verifyMass {
-            verify Safe::mass;
-        }
-
-        action putOnScale;
-        action readScale;
-        action recordResult;
-
-        first putOnScale then readScale then recordResult;
+    analysis def CapacityMargin {
+        subject cabinet : Cabinet;
+        objective { doc /* Determine how many slots remain above the ten-slot threshold. */ }
+        return margin : Integer = cabinet.slots - 10;
     }
 
-    verification case checkMyCar : MassVerification {
-        subject = myCar;
+    verification def CheckSlots {
+        subject candidate : Cabinet;
+        objective { verify capacityLimit; }
+        return verdict : VerdictKind = PassIf(capacityLimit(cabinet = candidate));
     }
+
+    use case def StoreSupplies {
+        subject cabinet : Cabinet;
+        actor clerk : Worker;
+        objective { doc /* The clerk places supplies in the assigned cabinet. */ }
+        first start;
+        then action openCabinet;
+        then action placeSupplies;
+        then done;
+    }
+
+    analysis stockroomMargin : CapacityMargin { subject cabinet = stockroomCabinet; }
+    verification stockroomCheck : CheckSlots { subject candidate = stockroomCabinet; }
 }
 ```
 
-A verification engine can:
+For the values in this design, the margin expression yields 2 and the verification expression yields `VerdictKind::pass`. Changing `slots` to 9 yields −1 and `fail`. These are predicted results from the model equations. Evidence from a physical cabinet would require an inspection or test that measures the available slots and records the outcome.
 
-1. Walk all `verification case` usages in the model.
-2. For each, evaluate the linked `verify` target's `require` constraint against the bound subject.
-3. Report pass/fail per case.
+**Analysis.** Parameters, calculations and action outputs can contribute to the answer. When comparing alternatives, record common assumptions and evaluate every alternative under the same scenario. The domain library includes a `TradeStudy` analysis definition. [Analysis and trade study examples](https://github.com/Systems-Modeling/SysML-v2-Release/tree/2026-09.1/sysml/src/training/33.%20Analysis)
 
-This is exactly the kind of pipeline a CI/CD system can run on every model commit.
+**Verification.** The objective identifies the requirement being checked. Here the case evaluates the requirement against its subject and uses the library calculation `PassIf` to turn a Boolean into a verdict. The standard verdicts are `pass`, `fail`, `inconclusive` and `error`. An evidence-based procedure should say how unavailable or unusable measurements affect its verdict. [Verification cases and verdict library](https://github.com/Systems-Modeling/SysML-v2-Release/blob/2026-09.1/sysml.library/Systems%20Library/VerificationCases.sysml) · [Verification procedure examples](https://github.com/Systems-Modeling/SysML-v2-Release/tree/2026-09.1/sysml/src/training/34.%20Verification)
 
----
+**Use cases.** The clerk plays an actor role. The cabinet is the subject that supports the interaction. Capture the intended outcome in the objective and the observable steps in the behavior. Use `include use case` to reuse a defined subcase as a usage, or `include` to reference an existing use case usage. [Use case examples](https://github.com/Systems-Modeling/SysML-v2-Release/tree/2026-09.1/sysml/src/training/35.%20Use%20Cases)
 
-## 5. Stakeholders and concerns in cases
-
-Verification, analysis, and use cases all support `actor` (an external participant) and `stakeholder` (someone with an interest):
-
-```sysml
-analysis case def CostEstimate {
-    subject  proj : Project;
-    stakeholder finance;
-    stakeholder programManager;
-    objective totalCost : MoneyValue;
-}
-```
-
----
-
-## 6. When to use what
-
-| User intent | Use |
-|---|---|
-| "What is the total mass of the vehicle?" | `analysis case` |
-| "Does this car meet the crash requirement?" | `verification case` |
-| "How does a driver use the navigation feature?" | `use case` |
-| "What is the trade-off between range and weight?" | `analysis case` (with multiple `objective`s) |
-| "Run the test suite against the latest design." | a set of `verification case` usages |
-| "Capture the stakeholders that care about safety." | `concern def` + `stakeholder` |
-| "Represent a function the system performs internally." | `action def` (not `use case`; use cases are user-facing) |
+**Try it.** A cabinet has twelve slots, two of which are unavailable. Decide whether the stakeholder meant installed slots or available slots. Revise the subject features, condition and margin calculation so they agree, then predict the result when a third slot becomes unavailable.
