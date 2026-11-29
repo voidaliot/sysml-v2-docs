@@ -6,9 +6,11 @@ Systems engineers use SysML to keep different descriptions of a system consisten
 
 OMG lists SysML 2.0 as a formal specification, adopted in September 2025. Part 1 defines the language. Part 2 specifies a transformation from SysML v1 models. KerML 1.0 supplies the modeling kernel. Systems Modeling API and Services 1.0 defines services for accessing models. The API has its own version and its specification includes both platform-independent services and platform-specific bindings. [SysML 2.0](https://www.omg.org/spec/SysML/2.0/) · [KerML 1.0](https://www.omg.org/spec/KerML/1.0/) · [Systems Modeling API and Services 1.0](https://www.omg.org/spec/SystemsModelingAPI/1.0/)
 
-The tagged distribution used here, `2026-09.1`, contains preliminary SysML 2.1 Beta 2, KerML 1.1 Beta 2 and API 1.1 Beta 2 documents. The tag identifies a pilot release. Use its comparison PDFs to trace changes from the formal texts. [Release notes](https://github.com/Systems-Modeling/SysML-v2-Release/releases/tag/2026-09.1) · [Comparison documents](https://github.com/Systems-Modeling/SysML-v2-Release/tree/2026-09.1/doc/changes)
+The tagged distribution used here, `2026-09.1`, contains preliminary SysML 2.1 Beta 2, KerML 1.1 Beta 2 and API 1.1 Beta 2 documents. Use the tagged comparison PDFs to trace changes from the formal texts. [Release notes](https://github.com/Systems-Modeling/SysML-v2-Release/releases/tag/2026-09.1) · [Comparison documents](https://github.com/Systems-Modeling/SysML-v2-Release/tree/2026-09.1/doc/changes)
 
 ## Read a model from the outside in
+
+Open the full example in Aliot SysML v2 to navigate between a usage and its definition. For command-line review, Aliot’s `sysml-validate` reports model diagnostics and `sysml-diagram` exports a view of a selected model element. The model lab uses both with the flashlight and vehicle examples. [Aliot SysML v2](https://aliot.dev/sysml) · [Model lab](../learning/model-lab.md)
 
 ```sysml
 package FlashlightDesign {

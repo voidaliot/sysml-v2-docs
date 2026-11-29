@@ -34,6 +34,12 @@ Names can resolve through ownership, inheritance, imports and qualification. A d
 
 Check the matching language, library and tool revisions before changing a working 2.0 model. For example, SYSML21-319 adds optional membership visibility to the `AnnotatingMember` production. If a model uses that form, label its target and check support in its parser. SYSML21-300 corrects the subrequirement specialization rule to exclude assumed requirements. Preserve whether an obligation is assumed or required when migrating a requirement hierarchy. [Ballots 1 and 2](https://github.com/Systems-Modeling/SysML-v2-Release/releases/tag/2026-05) · [Ballot 3](https://github.com/Systems-Modeling/SysML-v2-Release/releases/tag/2026-07) · [Cumulative changes against 2.0](https://github.com/Systems-Modeling/SysML-v2-Release/tree/2026-09.1/doc/changes)
 
+## Prompt for an Aliot model review
+
+> Validate the changed model with `sysml-validate`. Report the CLI version, files, exit status, and any diagnostic codes and locations. Export the requested view with `sysml-diagram` and tell me which model element anchors it. Inspect the result and explain what it shows about the engineering question.
+
+Give the agent the model file, its dependencies, the target language edition and the question the diagram should answer. For a multi-file model, supply the project root for name resolution. The checklist includes the exact commands and explains how to interpret their outputs. [Aliot SysML v2](https://aliot.dev/sysml) · [Agent validation and diagram commands](04-validation-checklist.md#run-the-aliot-checks)
+
 ## Conventions for examples here
 
 Use meaningful names, usually PascalCase for definitions and lower camel case for usages. A small package makes a snippet easy to load on its own. Multiple top-level packages are legal. Follow the user's layout when extending an existing model. Distinguish complete examples from excerpts with omitted context, and report the checks actually performed. [Common patterns](03-common-patterns.md) · [Validation checklist](04-validation-checklist.md)

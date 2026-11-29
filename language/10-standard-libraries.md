@@ -53,9 +53,9 @@ To find a particular definition, look for the package declaration in the source 
 
 ## Checking a model against the right library
 
-1. Load the SysML and KerML libraries that belong to the target release into the same project environment as the model. Record the tool and library versions for reproducibility.
+1. Aliot’s `sysml-validate` uses its bundled library by default. To check against a downloaded release, pass `--library` and the path to its `sysml.library` directory. Record the release tag and CLI version alongside the result. [Aliot SysML v2 user guide](https://aliot.dev/sysml/user-guide)
 2. If `MassValue` is unresolved, try `ISQ::MassValue`. If the qualified reference resolves, check the import and visibility. If even `ISQ` is unknown, check the loaded libraries.
 3. If a previously working query returns different results, inspect the corresponding library definitions as well as the specification revision. For example, Beta 2 corrects inherited-name collisions and the inheritance of `TradeStudy`. Look up SYSML21-318 and SYSML21-322 before adding a workaround to a model. [Beta 2 library resolutions](https://github.com/Systems-Modeling/SysML-v2-Release/releases/tag/2026-07)
-4. For interchange, OMG also publishes KerML Project Archives (`.kpar`). The tagged pilot release distinguishes textual sources, KPAR, and Eclipse XMI variants with or without implied relationships. Check which representation your consuming tool supports. [Tagged distribution notes](https://github.com/Systems-Modeling/SysML-v2-Release/releases/tag/2026-09.1)
+4. For interchange, OMG also publishes KerML Project Archives (`.kpar`). For name resolution in these exercises, select the textual library tree from the tagged release. The distribution also lists XMI representations with and without implied relationships. [Tagged distribution notes](https://github.com/Systems-Modeling/SysML-v2-Release/releases/tag/2026-09.1)
 
 **Try it.** Replace the direct import of `SI::m` with a qualified use of `SI::m` in the trial. The value and physical dimension should stay the same. Then check what changes when the quantity is recorded in seconds instead of metres.

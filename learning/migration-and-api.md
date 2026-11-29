@@ -28,7 +28,7 @@ For an actual migration, map model elements and relationships with Part 2. Revie
 
 A `.sysml` file expresses model content. A repository implementing the Systems Modeling API can expose that content as elements with identifiers and relationships. A **project** holds versioned data, a **branch** identifies a line of work, and a **commit** gives the revision for the following read operations. A branch head can move between requests. Use a single commit ID throughout a review. [Systems Modeling API and Services 1.0](https://www.omg.org/spec/SystemsModelingAPI/1.0/)
 
-Use a service and a populated project you have access to. In its API explorer, follow this read-only sequence. Replace each placeholder with the identifier from the previous response.
+Use a service and a populated project you have access to. Follow this read-only sequence against its base URL. Replace each placeholder with the identifier from the previous response.
 
 | Request relative to the service base URL | Value to keep |
 | --- | --- |
@@ -37,6 +37,6 @@ Use a service and a populated project you have access to. In its API explorer, f
 | `GET /projects/{projectId}/commits/{commitId}/roots` | Select a root, such as the package for your model, and copy its `@id` as `elementId`. |
 | `GET /projects/{projectId}/commits/{commitId}/elements/{elementId}` | Inspect the element's `@type`, name and available relationship references. |
 
-**Check your result.** Record the project, commit and element IDs together. A colleague using those identifiers should retrieve the same element revision. For an empty result, confirm the branch and commit contain the model. If an element lookup fails, verify that the ID belongs to the selected revision. Use the published OpenAPI description for response schemas and pagination, and the Cookbook notebooks for runnable client examples. [OMG OpenAPI description](https://www.omg.org/spec/SystemsModelingAPI/20250201/OpenAPI.json) · [API Cookbook](https://github.com/Systems-Modeling/SysML-v2-API-Cookbook/releases/tag/2025-02)
+**Check your result.** Record the project, commit and element IDs together. A colleague using those identifiers should retrieve the same element revision. For an empty result, confirm the branch and commit contain the model. If an element lookup fails, verify that the ID belongs to the selected revision. Use the published API description for response schemas and pagination. [OMG OpenAPI description](https://www.omg.org/spec/SystemsModelingAPI/20250201/OpenAPI.json)
 
 The HTTP exercise follows the formal API 1.0 description. The 1.1 Beta 2 API document and the 2.1 Beta 2 language document have their own revision histories. Check which API version a server implements before assuming support for a draft feature. [Specification and release guide](../language/12-sysml-2-1.md)

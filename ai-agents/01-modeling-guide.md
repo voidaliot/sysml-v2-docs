@@ -68,6 +68,16 @@ package LibraryCartStudy {
 
 The satisfaction statement records the design claim. The verification usage identifies the proposed cart for the inspection. To record a completed inspection, capture the observed plate rating and the resulting verdict. The model above contains the plan and the manufacturer's proposed value. If the requirement were about *actual carrying performance*, a rating-plate inspection alone would give insufficient evidence. [Requirements and constraints](../language/07-requirements-and-constraints.md) · [Analysis and verification](../language/08-analysis-and-verification.md)
 
+Save the package as `LibraryCartStudy.sysml`. In Aliot SysML v2 you can navigate from `casters` to `Caster`. An agent can check the same source and export the cart’s structure from its working directory. [Aliot SysML v2](https://aliot.dev/sysml)
+
+```sh
+npx --yes sysml-validate@0.59.0 LibraryCartStudy.sysml --format compact
+npx --yes sysml-diagram@0.59.0 export --file LibraryCartStudy.sysml \
+    --view gv --anchor LibraryCartStudy::LibraryCart --out library-cart.svg
+```
+
+Open `library-cart.svg` and find the `casters` role and `ratedLoad` attribute. Follow the satisfaction and verification relationships in the source to review the rating claim.
+
 **Try a change.** Replace 40 kg with 30 kg. The names still resolve, but the design value now falls below the required minimum. Which stakeholder statement would be lost if you also edited the 35 kg threshold?
 
 ## Handle missing information

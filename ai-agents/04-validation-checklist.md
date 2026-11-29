@@ -1,4 +1,4 @@
-# 04 — Validate a generated model
+# 04 — Validate a generated model and review its diagram
 
 Use the checks that apply to the engineering question. A parser checks the spelling and structure of a model. Name resolution connects references to declarations. Semantic validation checks the constraints implemented by the tool. Evaluating a calculation or inspecting a physical system answers a separate question.
 
@@ -9,11 +9,24 @@ Use the checks that apply to the engineering question. A parser checks the spell
 - [ ] Parse the model and run the tool's diagnostics. Follow the first syntax error to its source before acting on later errors. Recheck after each repair.
 - [ ] Resolve names and review semantic diagnostics. If `SI::kg` and many other library names all fail at once, check the library path and project references first. If only one name fails, inspect its spelling, scope, imports and visibility.
 
-For a standalone teaching package, the repository includes a small driver for the Pilot kernel. From the repository root, set `PILOT_JAR` to the installed kernel's all-in-one JAR and `SYSML_LIBRARY` to the matching release's `sysml.library` directory. For cross-project models, configure project references in the editor and build the dependent projects together. [Validation driver](../tools/ValidateModels.java) · [Tagged Eclipse project setup](https://github.com/Systems-Modeling/SysML-v2-Release/blob/2026-09.1/install/eclipse/README.adoc)
+## Run the Aliot checks
+
+From the repository root, validate the standalone models using Aliot’s CLI and its bundled standard library. The examples below use version `0.59.0` with Node.js 20 or later. The JSON report lists the tool version, checked files, diagnostic counts, and each finding. [Aliot SysML v2](https://aliot.dev/sysml) · [Aliot validation CLI](https://www.npmjs.com/package/sysml-validate)
 
 ```sh
-java -cp "$PILOT_JAR" tools/ValidateModels.java "$SYSML_LIBRARY" examples/flashlight.sysml
+npx --yes sysml-validate@0.59.0 examples/ --format json
 ```
+
+For a model that uses definitions elsewhere in the project, add `--workspace .` when running from the project root. A complete package copied from a Markdown block can be checked as a standalone `.sysml` file. To check the embedded lesson models together, run `npm ci` in this repository, then `node tools/check-lessons.mjs`. [Lesson checker](../tools/check-lessons.mjs)
+
+If the question concerns wiring, export an interconnection view anchored on the owning assembly. This command writes a diagram of the flashlight, including its internal ports and connections. [Flashlight source](../examples/flashlight.sysml) · [Aliot diagram CLI](https://www.npmjs.com/package/sysml-diagram)
+
+```sh
+npx --yes sysml-diagram@0.59.0 export --file examples/flashlight.sysml \
+    --view iv --anchor FlashlightModel::Flashlight --out flashlight-wiring.svg
+```
+
+Open the SVG and trace the two links through the switch. For an action sequence choose `--view afv` and anchor on its action. For modes and transitions choose `--view stv` and anchor on the state definition or usage. An exporter can write a diagram even when it reports model problems, so inspect its exit status and diagnostics as well as the output. Both commands use exit code 0 for success, 1 for a failed check or export, and 2 for an invocation or environment error. Add `--strict` when the task requires warnings to fail the check.
 
 ## Review the model's meaning
 
@@ -29,6 +42,6 @@ java -cp "$PILOT_JAR" tools/ValidateModels.java "$SYSML_LIBRARY" examples/flashl
 
 ## Report the result
 
-Give the tool and version, the library release, the files examined and the actual errors or warnings. If you also evaluated an expression, give the inputs, units and result. Distinguish design evidence such as a computed value from physical test evidence such as an inspection record. If validation was limited to reading the source, describe that review and identify the checks that still need tooling.
+Give the CLI version, library used, files examined and actual errors or warnings. For findings, cite the diagnostic code and source location. For a diagram, give the view, qualified anchor and output path, and describe one relationship you checked visually. If you also evaluated an expression, give the inputs, units and result. Distinguish design evidence such as a computed value from physical test evidence such as an inspection record. If validation was limited to reading the source, describe that review and identify the checks that still need tooling.
 
 For a review of the library cart example, report the proposed rating and the requirement threshold separately. Even after the model loads cleanly, the actual plate rating is still an input for the planned inspection. [Worked inspection plan](01-modeling-guide.md#worked-request--a-library-cart)

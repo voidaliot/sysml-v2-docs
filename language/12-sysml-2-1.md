@@ -1,6 +1,6 @@
 # 12 — Moving from SysML 2.0 to 2.1 Beta 2
 
-**Release status, checked 29 November 2026.** OMG lists SysML 2.0 as the formal language specification. The Systems Modeling Community's `2026-09.1` release, published 30 October, distributes the SysML 2.1 **Beta 2** draft. It incorporates preliminary revision-task-force resolutions from ballots 1–3. The October update corrected a pilot implementation regression and carried forward the same specification documents. [OMG formal catalog](https://www.omg.org/spec/SysML/) · [Tagged release notes](https://github.com/Systems-Modeling/SysML-v2-Release/releases/tag/2026-09.1)
+**Release status, checked 29 November 2026.** OMG lists SysML 2.0 as the formal language specification. The Systems Modeling Community's `2026-09.1` release, published 30 October, distributes the SysML 2.1 **Beta 2** draft. It incorporates preliminary revision-task-force resolutions from ballots 1–3. The October update carried forward the specification documents distributed with the preceding tag. [OMG formal catalog](https://www.omg.org/spec/SysML/) · [Tagged release notes](https://github.com/Systems-Modeling/SysML-v2-Release/releases/tag/2026-09.1)
 
 ## Choose the source for your question
 
@@ -15,7 +15,7 @@ In Part 1, start with clause 7 for examples and modeling concepts. Use clause 8.
 
 ## Two migration checks you can try
 
-Open the same model in your 2.0 environment and in a tool configured with the Beta 2 library. Record the tool build and library version in each. Read the model text first, then inspect the relationships that each environment infers.
+Keep the model text and Aliot CLI version fixed while changing the library. Set `SYSML20_LIBRARY` to the extracted March release’s `sysml.library` directory and `SYSML21_LIBRARY` to its October counterpart. Save the package below as `KioskInteraction.sysml`. [March library tree](https://github.com/Systems-Modeling/SysML-v2-Release/tree/2026-03/sysml.library) · [October library tree](https://github.com/Systems-Modeling/SysML-v2-Release/tree/2026-09.1/sysml.library)
 
 ### 1. Follow a message between two events
 
@@ -36,15 +36,22 @@ package KioskInteraction {
 }
 ```
 
-Find `receiptReady` in the model tree. Its payload has type `ReceiptNotice`. Its endpoints identify the two events. Compare this with the linked flow example, where the endpoints identify an output and an input. In the Beta 2 Systems Library, `Flows::flows` subsets `Flows::messages` in one direction. An event-to-event message alone therefore gives a reader no basis to infer particular input and output features. If a report extracts the same feature-to-feature path for both examples, check whether it depends on the reciprocal subsetting addressed by SYSML21-324. [Beta 2 resolutions](https://github.com/Systems-Modeling/SysML-v2-Release/releases/tag/2026-07) · [Flows library](https://github.com/Systems-Modeling/SysML-v2-Release/blob/2026-09.1/sysml.library/Systems%20Library/Flows.sysml) · [Feature-to-feature flow example](https://github.com/Systems-Modeling/SysML-v2-Release/blob/2026-09.1/sysml/src/training/13.%20Flows/Flow%20Usage%20Example.sysml)
+Run the same validation against each library, then compare the declarations that give the message its meaning. A clean result with both libraries is possible even when an implied relationship changes.
+
+```sh
+npx sysml-validate@0.59.0 KioskInteraction.sysml --library "$SYSML20_LIBRARY" --strict
+npx sysml-validate@0.59.0 KioskInteraction.sysml --library "$SYSML21_LIBRARY" --strict
+```
+
+Find `receiptReady` in Aliot SysML v2’s model tree. Its payload has type `ReceiptNotice`. Its endpoints identify the two events. Compare this with the linked flow example, where the endpoints identify an output and an input. In the Beta 2 Systems Library, `Flows::flows` subsets `Flows::messages` in one direction. An event-to-event message alone therefore gives a reader no basis to infer particular input and output features. If a report extracts the same feature-to-feature path for both examples, check whether it depends on the reciprocal subsetting addressed by SYSML21-324. [Beta 2 resolutions](https://github.com/Systems-Modeling/SysML-v2-Release/releases/tag/2026-07) · [Flows library](https://github.com/Systems-Modeling/SysML-v2-Release/blob/2026-09.1/sysml.library/Systems%20Library/Flows.sysml) · [Feature-to-feature flow example](https://github.com/Systems-Modeling/SysML-v2-Release/blob/2026-09.1/sysml/src/training/13.%20Flows/Flow%20Usage%20Example.sysml)
 
 To see the library change directly, find the declaration named `messages` in the March and October library files. March declares it with `abstract message`. October declares it with `abstract action` and keeps its type `Message`. Using the action keyword here avoids the implied specialization that closed the unwanted cycle. The kiosk model still uses `message` for the actual transfer. [March library](https://github.com/Systems-Modeling/SysML-v2-Release/blob/2026-03/sysml.library/Systems%20Library/Flows.sysml) · [October library](https://github.com/Systems-Modeling/SysML-v2-Release/blob/2026-09.1/sysml.library/Systems%20Library/Flows.sysml)
 
 ### 2. Trace an assignment to its target
 
-Suppose a checkout action updates the number shown on a counter. In the assignment `assign counter.count := 1;`, identify the occurrence being updated (`counter`), its feature (`count`), and the replacement value (`1`). Use an editor with semantic navigation to inspect `Actions::Action::assignments` in each library.
+Suppose a checkout action updates the number shown on a counter. In the assignment `assign counter.count := 1;`, identify the occurrence being updated (`counter`), its feature (`count`), and the replacement value (`1`). Open the `Actions.sysml` source for each library in Aliot SysML v2 and inspect `Actions::Action::assignments`.
 
-The Beta 2 library explains why `assignments` redeclares the inherited `target` parameter. Doing so preserves its first position. Earlier Pilot libraries can already exhibit this ordering. The second parameter supplies the replacement values. SYSML21-327 matters to a checker or exporter that walks inherited parameters in order. Keep the authored assignment and check that its target and value survive export or execution in the new environment. [Assignment issue](https://issues.omg.org/issues/SYSML21-327) · [Beta 2 Actions library](https://github.com/Systems-Modeling/SysML-v2-Release/blob/2026-09.1/sysml.library/Systems%20Library/Actions.sysml) · [Complete assignment model](https://github.com/Systems-Modeling/SysML-v2-Release/blob/2026-09.1/sysml/src/training/20.%20Assignment%20Actions/Assignment%20Example.sysml)
+The Beta 2 library explains why `assignments` redeclares the inherited `target` parameter. Doing so preserves its first position. The earlier library can already exhibit this ordering. The second parameter supplies the replacement values. SYSML21-327 matters to a checker or exporter that walks inherited parameters in order. Follow the declaration of each input and check whether its position agrees with the assignment’s target and replacement value. [Assignment issue](https://issues.omg.org/issues/SYSML21-327) · [Beta 2 Actions library](https://github.com/Systems-Modeling/SysML-v2-Release/blob/2026-09.1/sysml.library/Systems%20Library/Actions.sysml) · [Complete assignment model](https://github.com/Systems-Modeling/SysML-v2-Release/blob/2026-09.1/sysml/src/training/20.%20Assignment%20Actions/Assignment%20Example.sysml)
 
 ## Where else to look when upgrading
 
@@ -58,6 +65,6 @@ The Beta 2 library explains why `assignments` redeclares the inherited `target` 
 
 ## Interpreting an upgrade result
 
-If parsing fails, compare the text with the production for that element. If parsing succeeds but a name or relationship fails to resolve, check the imports and library version. If only the exported model or a diagram changes, compare endpoints, parameter order and element identities before changing the source text. The pilot distributes extracted textual and graphical grammars to help locate the corresponding specification clauses. [Tagged grammars](https://github.com/Systems-Modeling/SysML-v2-Release/tree/2026-09.1/bnf)
+If parsing fails, compare the text with the production for that element. If parsing succeeds but a name or relationship fails to resolve, check the imports and library version. If only the exported model or a diagram changes, compare endpoints, parameter order and element identities before changing the source text. The tagged textual and graphical grammars identify the corresponding specification clauses. [Tagged grammars](https://github.com/Systems-Modeling/SysML-v2-Release/tree/2026-09.1/bnf)
 
 When reporting a result, give the specification edition, release tag, tool build, and what you observed, such as parsing, name resolution or a completed execution. For future revisions, check the OMG catalog for formal publication and the tagged release notes for which ballots made it into a particular build. Open task-force issues document ongoing discussion. [OMG specification history](https://www.omg.org/spec/SysML/) · [SysML 2.1 task force](https://issues.omg.org/issues/task-force/SYSML21)

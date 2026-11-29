@@ -4,18 +4,30 @@ Start with a small system, change it, and use the model to answer an engineering
 
 **Which edition?** As of 29 November 2026, OMG lists **SysML 2.0** as the formal standard. The Systems Modeling Community release `2026-09.1` contains the **SysML 2.1 Beta 2** draft, together with KerML 1.1 Beta 2 and Systems Modeling API and Services 1.1 Beta 2. The core lessons use shared v2 notation. The migration chapter identifies specific beta changes and shows how to inspect their effect on a model. [OMG specification history](https://www.omg.org/spec/SysML/) · [Tagged release](https://github.com/Systems-Modeling/SysML-v2-Release/releases/tag/2026-09.1) · [What changed in 2.1 Beta 2](language/12-sysml-2-1.md)
 
+## Work with Aliot SysML v2
+
+Open a `.sysml` file in **Aliot SysML v2** to navigate definitions, inspect diagnostics, and explore the model as a diagram. The same models can be checked and illustrated from the command line with Aliot’s **`sysml-validate`** and **`sysml-diagram`**. Version 0.59.0 of both CLIs includes the OMG `2026-09.1` library. [Aliot SysML v2](https://aliot.dev/sysml) · [Aliot user guide](https://aliot.dev/sysml/user-guide) · [Aliot 0.59.0 release](https://github.com/voidaliot/sysml-v2-vscext-release/releases/tag/v0.59.0)
+
+With Node.js 20 or later, run these commands from the repository root.
+
+```sh
+npm ci
+npm run check
+npm run diagrams
+```
+
+`check` validates both example files and the SysML blocks in the lessons and agent guides. `diagrams` regenerates the two illustrated views from the model files. The lab also gives commands for running each CLI on a single model. [Flashlight wiring](examples/diagrams/flashlight-iv.svg) · [Vehicle assemblies](examples/diagrams/vehicle-mass-iv.svg) · [CLI commands](learning/model-lab.md#reproduce-the-static-checks)
+
 ## Learn by doing
 
 | Start here | What you will be able to do |
 | --- | --- |
-| [1. Model a reading room](learning/first-model.md) | Create a part definition and usage, change one value, evaluate a condition and diagnose a misspelled reference. Includes editor and notebook setup. |
+| [1. Model a reading room](learning/first-model.md) | Create a part definition and usage, validate the model, export its diagram and diagnose a misspelled reference. |
 | [2. Follow a flashlight requirement](learning/model-lab.md#flashlight--follow-a-requirement-through-the-design) | Trace two connections through a switch, follow a state transition, then decide whether a bulb's rated output meets its requirement. [Model file](examples/flashlight.sysml) |
 | [3. Review a vehicle mass budget](learning/model-lab.md#electric-car--predict-measure-and-explain-a-discrepancy) | Compare a calculated budget with an independent scale reading. Change one input and explain why the conclusions can differ. [Model file](examples/vehicle-skeleton.sysml) |
 | [4. Explore configurations and individuals](learning/advanced-modeling.md) | Select a variant and track what changes during the life of one identified system. |
 | [5. Bring an existing model or client](learning/migration-and-api.md) | Translate a small v1 structure and retrieve elements at a specific repository commit through the Systems Modeling API. |
 | [6. Review a model for SysML 2.1](language/12-sysml-2-1.md) | Compare formal and draft sources, inspect changes to messages and assignments, and record which tool and library produced the result. |
-
-The two downloadable models are self-contained. The lab explains how to run the Pilot's parser and semantic validator locally. [Reproduce the model checks](learning/model-lab.md#reproduce-the-static-checks)
 
 ## Language reference
 
@@ -29,6 +41,6 @@ The two downloadable models are self-contained. The lab explains how to run the 
 
 ## Using an AI assistant
 
-Give the assistant your modeling question, target edition, tool and library versions, and any packages it can reuse. The worked library-cart request shows how a brief becomes a model and a verification plan. The rules and checklist cover imports, feature ownership, traceability, units, and how to report what was actually validated.
+Give the assistant your modeling question, target edition, Aliot CLI and library versions, and any packages it can reuse. The worked library-cart request shows how a brief becomes a model and a verification plan. The rules and checklist cover imports, feature ownership, traceability, units, and how to report what was actually validated.
 
 [Worked modeling guide](ai-agents/01-modeling-guide.md) · [Authoring rules and prompt](ai-agents/02-prompting-rules.md) · [Reusable patterns](ai-agents/03-common-patterns.md) · [Validation checklist](ai-agents/04-validation-checklist.md) · [Repository instructions](AGENTS.md)

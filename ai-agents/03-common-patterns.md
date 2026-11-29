@@ -54,6 +54,14 @@ package ReturnsDesk {
 
 A connection identifies endpoints. To ask what actually moves between them, model a flow. To specify that a part performs a behavior, use a perform action usage. [Ports and connections](../language/05-structural-modeling.md) · [Upstream allocation examples](https://github.com/Systems-Modeling/SysML-v2-Release/tree/2026-09.1/sysml/src/training/38.%20Allocation)
 
+To review the wiring, save the preceding package as `ReturnsDesk.sysml`. Check it, then export an interconnection view of `Desk` and trace the connection from the scanner's `printed` port to the display's `received` port. [Aliot SysML v2](https://aliot.dev/sysml)
+
+```sh
+npx --yes sysml-validate@0.59.0 ReturnsDesk.sysml
+npx --yes sysml-diagram@0.59.0 export --file ReturnsDesk.sysml \
+    --view iv --anchor ReturnsDesk::Desk --out returns-desk.svg
+```
+
 ## Modes, triggers and a procedure
 
 A return slot can be locked or unlocked. A request is an event that can change the mode. Separately, unloading a slot involves a sequence of actions.

@@ -60,15 +60,11 @@ The box sketches illustrate the compartment notation. The `rackMembers` declarat
 
 ### Structure and interconnection
 
-Start at `Flashlight` and follow its two `connect` declarations. This wiring sketch places the port names on each connection in left-to-right order.
+The flashlight definition owns a battery, switch and bulb. This interconnection view was exported from the example with Aliot’s `sysml-diagram`, anchored at `FlashlightModel::Flashlight`.
 
-```mermaid
-flowchart LR
-    battery["battery : Battery"] ---|"outputPort · inputPort"| powerSwitch["powerSwitch : Switch"]
-    powerSwitch ---|"outputPort · inputPort"| bulb["bulb : Bulb"]
-```
+![Flashlight interconnection view showing the battery, switch, bulb and their ports](../examples/diagrams/flashlight-iv.svg)
 
-The first line connects `battery.outputPort` to `powerSwitch.inputPort`. The second connects `powerSwitch.outputPort` to `bulb.inputPort`. Both output ports have type `PowerPort`, with an outgoing `supply` item. The input ports use `~PowerPort`, so their corresponding `supply` points inward. The lines in the sketch represent connections. To specify a transfer between directed features, add a flow with source and target ends. [Flashlight model](../examples/flashlight.sysml) · [Flow on a connection](https://github.com/Systems-Modeling/SysML-v2-Release/blob/2026-09.1/bnf/images/flow-on-connection.svg)
+Read the two `connect` declarations alongside the diagram. The first connects `battery.outputPort` to `powerSwitch.inputPort`. The second connects `powerSwitch.outputPort` to `bulb.inputPort`. Both output ports have type `PowerPort`, with an outgoing `supply` item. The input ports use `~PowerPort`, so their corresponding `supply` points inward. These connectors describe the paths available for interaction. To specify a transfer between directed features, add a flow with source and target ends. [Flashlight model](../examples/flashlight.sysml) · [Flow on a connection](https://github.com/Systems-Modeling/SysML-v2-Release/blob/2026-09.1/bnf/images/flow-on-connection.svg)
 
 The specification’s vehicle example shows the same reading technique at assembly scale. Follow each connector to the port on each nested part. [Annex A, vehicle interconnection drawing](https://github.com/Systems-Modeling/SysML-v2-Release/blob/2026-09.1/doc/images/sysml/fig-64-Parts-Interconnection-for-vehicle_b.svg)
 

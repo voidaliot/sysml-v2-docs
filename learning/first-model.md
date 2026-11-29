@@ -4,9 +4,9 @@ By the end of this lesson you will be able to read a definition and a usage, cha
 
 ## Open a model
 
-Use a SysML v2 editor with its matching standard library. For the examples in this guide, the reference environment is the SysML Pilot release `2026-09.1` (kernel or Eclipse plug-in `0.63.1`). The tagged release gives separate setup instructions for Eclipse and JupyterLab. JupyterLab lets you paste one complete package into a cell, run it, then ask questions in additional cells. Pick the **SysML** kernel. [Pilot release](https://github.com/Systems-Modeling/SysML-v2-Release/releases/tag/2026-09.1) · [Jupyter setup](https://github.com/Systems-Modeling/SysML-v2-Release/blob/2026-09.1/install/jupyter/README.adoc) · [Eclipse setup](https://github.com/Systems-Modeling/SysML-v2-Release/blob/2026-09.1/install/eclipse/README.adoc)
+Open a folder in **Aliot SysML v2** and save the package below as `ReadingRoom.sysml`. The editor includes the standard library used in the lessons. The terminal commands use Node.js 20 or later and the matching Aliot CLI release. Run them in the folder containing your model. [Aliot SysML v2](https://aliot.dev/sysml) · [Aliot user guide](https://aliot.dev/sysml/user-guide)
 
-A reading room needs at least two working reading lights. Copy this into a fresh notebook cell, or save it as `ReadingRoom.sysml` in a SysML project.
+A reading room needs at least two working reading lights at each desk.
 
 ```sysml
 package ReadingRoom {
@@ -29,20 +29,21 @@ package ReadingRoom {
 }
 ```
 
-Run the cell with **Shift+Enter**. The Pilot should report a package named `ReadingRoom`. In an editor, navigate from `northDesk : Desk` to the definition of `Desk`. The definition declares what every desk can record. The usage gives the light count for the north desk. The `:>>` on that usage redefines its inherited `workingLights` feature. [Definition and usage](../language/04-definition-vs-usage.md)
+Validate the file, then export a general view of the package.
+
+```sh
+npx --yes sysml-validate@0.59.0 ReadingRoom.sysml --strict
+npx --yes sysml-diagram@0.59.0 export --file ReadingRoom.sysml --view gv --anchor ReadingRoom --theme light --out ReadingRoom.svg
+```
+
+Open `ReadingRoom.svg` and locate `Desk` and `northDesk`. In Aliot, navigate from `northDesk : Desk` to its definition. The definition declares what every desk can record. The usage gives the light count for the north desk. The `:>>` on that usage redefines its inherited `workingLights` feature. [Definition and usage](../language/04-definition-vs-usage.md)
 
 ## Test a design decision
 
-In a second SysML notebook cell, run the following Pilot command. In an editor without an evaluator, follow the two references and compare the values by hand.
+Read the comparison in `enoughLight` with `northDesk` as the subject. Two working lights meet the threshold. Change the count to one and rerun `sysml-validate`. The model still passes static validation, but one light falls below the threshold. The `satisfy` statement still records the design claim. What evidence would justify keeping it? [Requirements and constraints](../language/07-requirements-and-constraints.md)
 
-```text
-%eval ReadingRoom::northDesk.workingLights >= 2
-```
+**Try a name-resolution error.** Change only `:>> workingLights` to `:>> workingLight`. Run the validator again. Aliot reports `RES001` on the misspelled name because it cannot find that inherited feature. Restore the spelling and confirm the diagnostic clears.
 
-Expect `true`. Change the value for `northDesk` from 2 to 1. In Jupyter, restart the kernel and rerun both cells so that you have one copy of the package. The model is still well formed. The comparison now returns `false`, while the model still contains the authored satisfaction claim. A reviewer has a concrete reason to challenge that claim. [Requirements and constraints](../language/07-requirements-and-constraints.md)
-
-**Try a name-resolution error.** Change only `:>> workingLights` to `:>> workingLight`. Now the editor should flag the missing inherited feature. Restore the original spelling. Compare what you learned from resolving the name with what you learned from evaluating the value.
-
-**Try a second desk.** Add a sibling usage called `southDesk` inside the package, give it three working lights, and evaluate its count. Both usages should navigate to the same `Desk` definition. Changing the south desk should leave the north desk's count at one.
+**Try a second desk.** Add a sibling usage called `southDesk` inside the package, give it three working lights, and check it against the same two-light threshold. Both usages should navigate to the same `Desk` definition. Changing the south desk should leave the north desk's count at one.
 
 Next, take apart the [flashlight and vehicle models](model-lab.md). They add physical quantities, connections, behavior and verification to the same basic pattern.

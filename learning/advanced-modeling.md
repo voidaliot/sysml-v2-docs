@@ -1,6 +1,6 @@
 # Model a product family, an individual and its inspection records
 
-After the [first model](first-model.md) and the [model lab](model-lab.md), consider three decisions a library makes about its book-return carts. Which cart configuration should it order? Which physical cart went through an inspection? How many inspections found a problem? Each package below stands on its own. Open it in an editor or run it in a fresh SysML notebook cell using the libraries from [Pilot release 2026-09.1](https://github.com/Systems-Modeling/SysML-v2-Release/releases/tag/2026-09.1).
+After the [first model](first-model.md) and the [model lab](model-lab.md), consider three decisions a library makes about its book-return carts. Which cart configuration should it order? Which physical cart went through an inspection? How many inspections found a problem? Each package below stands on its own. Save each package in its own `.sysml` file and open it in Aliot SysML v2. To validate a saved example, run `npx --yes sysml-validate@0.59.0 CartOrders.sysml --strict`, substituting the file you saved. [Aliot SysML v2](https://aliot.dev/sysml)
 
 ## Specify the configuration on the order
 
@@ -42,7 +42,7 @@ package CartOrders {
 
 `[1]` gives each cart one tray. The two `variant` lines introduce the alternatives within the choice. The binding in `branchOrder` selects the narrow tray. Its handling value, `Handling::handLoaded`, is a member of an enumeration. An enum is enough for this label. A tray merits a part variation because its selection brings several properties together. [Variability and configuration examples](https://github.com/Systems-Modeling/SysML-v2-Release/tree/2026-09.1/sysml/src/training/36.%20Variability) · [Enumeration examples](https://github.com/Systems-Modeling/SysML-v2-Release/tree/2026-09.1/sysml/src/training/06.%20Enumeration%20Definitions)
 
-**Order review.** The branch asks for 16 slots. What would you change, and what other decision should the branch revisit? Evaluate `%eval CartOrders::branchOrder.tray.slots` in a second Pilot cell to see the current capacity of 8. Select `tray::wideTray` on the order, restart the kernel and rerun the model and query. Its 16 slots meet the capacity request, and its handling value calls for lift assistance. Editing the narrow tray's capacity would change the catalog entry used by other orders.
+**Order review.** The branch asks for 16 slots. What would you change, and what other decision should the branch revisit? In Aliot, follow `branchOrder.tray` to the selected narrow tray and read its capacity of 8. Select `tray::wideTray` on the order, validate the file again and follow the new reference. Its 16 slots meet the capacity request, and its handling value calls for lift assistance. Editing the narrow tray's capacity would change the catalog entry used by other orders.
 
 ## Follow one cart through its life
 
@@ -92,14 +92,8 @@ package InspectionReview {
 }
 ```
 
-In a Pilot notebook, evaluate the count in a second cell.
+Trace the inputs to `inspectionsToReview` from the last declaration back to the literal sequence. The four observations yield two selected entries, both with value 2. The expected count is **2**. `select` tests each entry, and `size` counts the resulting sequence. This is a count of inspections. Determining how many distinct wheels were damaged would require wheel identifiers in the records. [Control functions](https://github.com/Systems-Modeling/SysML-v2-Release/blob/2026-09.1/sysml.library/Kernel%20Libraries/Kernel%20Function%20Library/ControlFunctions.kerml) · [Sequence functions](https://github.com/Systems-Modeling/SysML-v2-Release/blob/2026-09.1/sysml.library/Kernel%20Libraries/Kernel%20Function%20Library/SequenceFunctions.kerml)
 
-```text
-%eval InspectionReview::inspectionsToReview
-```
-
-The four observations yield two selected entries, both with value 2. The expected count is **2**. `select` tests each entry, and `size` counts the resulting sequence. This is a count of inspections. Determining how many distinct wheels were damaged would require wheel identifiers in the records. [Control functions](https://github.com/Systems-Modeling/SysML-v2-Release/blob/2026-09.1/sysml.library/Kernel%20Libraries/Kernel%20Function%20Library/ControlFunctions.kerml) · [Sequence functions](https://github.com/Systems-Modeling/SysML-v2-Release/blob/2026-09.1/sysml.library/Kernel%20Libraries/Kernel%20Function%20Library/SequenceFunctions.kerml)
-
-**Evidence review.** Change only the last observed count to 1 and rerun the package in a fresh kernel. Predict the new result before evaluating it. The selected entries are now 2, 2 and 1, so three inspections need follow-up. Changing the predicate to `n > 1` would answer a different review question and select only the two inspections that reported 2.
+**Evidence review.** Change only the last observed count to 1 and validate the updated package. Predict the new result before counting the selected entries. The selected entries are now 2, 2 and 1, so three inspections need follow-up. Changing the predicate to `n > 1` would answer a different review question and select only the two inspections that reported 2.
 
 To review the same model across releases, continue with the [SysML 2.1 Beta 2 migration checks](../language/12-sysml-2-1.md). To retrieve a model revision from a repository, follow the [migration and API lesson](migration-and-api.md).
