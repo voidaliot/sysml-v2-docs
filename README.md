@@ -1,5 +1,7 @@
 # Learn SysML v2
 
+[Read the HTML learning guide](https://voidaliot.github.io/sysml-v2-docs/)
+
 Start with a small system, change it, and use the model to answer an engineering question. This repository includes hands-on lessons for systems engineers, a language reference for tool developers, and authoring guidance for AI assistants.
 
 **Which edition?** As of 29 November 2026, OMG lists **SysML 2.0** as the formal standard. The Systems Modeling Community release `2026-09.1` contains the **SysML 2.1 Beta 2** draft, together with KerML 1.1 Beta 2 and Systems Modeling API and Services 1.1 Beta 2. The core lessons use shared v2 notation. The migration chapter identifies specific beta changes and shows how to inspect their effect on a model. [OMG specification history](https://www.omg.org/spec/SysML/) · [Tagged release](https://github.com/Systems-Modeling/SysML-v2-Release/releases/tag/2026-09.1) · [What changed in 2.1 Beta 2](language/12-sysml-2-1.md)
@@ -44,3 +46,7 @@ npm run diagrams
 Give the assistant your modeling question, target edition, Aliot CLI and library versions, and any packages it can reuse. The worked library-cart request shows how a brief becomes a model and a verification plan. The rules and checklist cover imports, feature ownership, traceability, units, and how to report what was actually validated.
 
 [Worked modeling guide](ai-agents/01-modeling-guide.md) · [Authoring rules and prompt](ai-agents/02-prompting-rules.md) · [Reusable patterns](ai-agents/03-common-patterns.md) · [Validation checklist](ai-agents/04-validation-checklist.md) · [Repository instructions](AGENTS.md)
+
+## Publishing the HTML guide
+
+Edit the Markdown or model sources in this repository. To preview the site locally, run `npm ci`, `npm run site:build`, and `npm run site:check`, then serve the generated `_site/` directory with a local HTTP server. Pushing to `main` runs the model and site checks and publishes the HTML to [GitHub Pages](https://voidaliot.github.io/sysml-v2-docs/).

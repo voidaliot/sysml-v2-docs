@@ -1,12 +1,19 @@
 {
   "name": "sysml-v2-docs",
   "private": true,
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "check": "sysml-validate examples/ --strict && node tools/check-lessons.mjs",
-    "diagrams": "sysml-diagram export --file examples/flashlight.sysml --view iv --anchor FlashlightModel::Flashlight --theme light --auto-layout --strict --out examples/diagrams/flashlight-iv.svg && sysml-diagram export --file examples/vehicle-skeleton.sysml --view iv --anchor VehicleSkeleton::myEV --theme light --auto-layout --strict --out examples/diagrams/vehicle-mass-iv.svg"
+    "diagrams": "sysml-diagram export --file examples/flashlight.sysml --view iv --anchor FlashlightModel::Flashlight --theme light --auto-layout --strict --out examples/diagrams/flashlight-iv.svg && sysml-diagram export --file examples/vehicle-skeleton.sysml --view iv --anchor VehicleSkeleton::myEV --theme light --auto-layout --strict --out examples/diagrams/vehicle-mass-iv.svg",
+    "site:build": "node site/build.mjs",
+    "site:check": "node site/check.mjs"
   },
   "devDependencies": {
+    "github-slugger": "2.0.0",
+    "linkedom": "0.18.15",
+    "markdown-it": "15.0.3",
     "sysml-diagram": "0.59.0",
     "sysml-validate": "0.59.0"
   }
